@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { Maximize, Minus, Plus, Sun, X } from 'lucide-react'
+import { Check, Maximize, Minus, Plus, Sun, X } from 'lucide-react'
+import type { Reading } from './journey'
 import { makeScene, paint, project, TILT } from './atlas'
 import type { View } from './atlas'
 import type { MapProps, Point } from './model'
@@ -47,7 +48,7 @@ function gesture(contacts: Map<number, Point>) {
   return { point, gap: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])) }
 }
 
-function labels(props: MapProps, view: View, frame: Frame) {
+function labels(props: MapProps, view: View, frame: Frame, replay = false) {
   const { city, from, to, showBenches, bench, step, routes } = props
   const occupied: Frame[] = []
   const items: ReactNode[] = []
@@ -66,7 +67,7 @@ function labels(props: MapProps, view: View, frame: Frame) {
 
   if (!showBenches) {
     for (const points of [routes.shortest.points, routes.sunny.points]) {
-      for (const p of points) reserve(...project(p, view), 18, 18, true)
+      for (const p of points) reserve(...project(p, view), replay ? 39 : 18, replay ? 39 : 18, true)
     }
     for (const id of [from, to]) {
       const [x, y] = places[id].point
@@ -80,7 +81,7 @@ function labels(props: MapProps, view: View, frame: Frame) {
       const w = (small ? 6.6 : 7.45) * name.length + 21
       const dir = x <= frame.x + frame.width / 2 ? -1 : 1
       const clamped = clamp(x, frame.x + w / 2, frame.x + frame.width - w / 2)
-      const px = dir * (w / 2 + 23)
+      const px = dir * (w / 2 + (replay ? 35 : 23))
       const spots: Point[] = [
         [x + px, y - 18], [clamped, y + 31], [clamped, y - 63],
         [x - px, y - 18], [clamped, y + 50], [clamped, y - 80],
@@ -89,6 +90,7 @@ function labels(props: MapProps, view: View, frame: Frame) {
       if (spot) items.push(<span aria-hidden="true" key={'name' + id} style={position(spot)} className="pin-name">{name}</span>)
     }
     places.forEach(({ point, name }, id) => {
+      if (replay) return
       if (id === from || id === to) return
       const [x, y] = point
       if (x < frame.x || x > frame.x + frame.width || y < frame.y || y > frame.y + frame.height) return
@@ -120,7 +122,7 @@ function labels(props: MapProps, view: View, frame: Frame) {
   }
   city.labels.forEach(({ point, name }) => {
     const park = name.includes('Park')
-    if (!showBenches && places.some(p => p.name === name)) return
+    if (!showBenches && places.some((p, i) => p.name === name && (!replay || i === from || i === to))) return
     if (!park && view.scale < 1.05) return
     const [x, y] = project(point, view)
     if (!reserve(x, y - 6, name.length * 8 + 8, 21)) return
@@ -152,7 +154,39 @@ function NearbyBenches({ ids, map, close }: { ids: number[], map: MapProps, clos
   </dialog>
 }
 
-export function MapView(props: MapProps) {
+export interface Walker {
+  kind: 'sunny' | 'shortest'
+  reading: Reading
+}
+
+export function WalkerIcon({ kind, arrived = false }: { kind: Walker['kind'], arrived?: boolean }) {
+  return <span aria-hidden="true" className={'walker-icon ' + kind}>
+    {arrived ? <Check strokeWidth={3} /> :
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="14" cy="4" r="2.3" fill="currentColor" stroke="none" />
+        <path d="M5 12l2-3 5-1.6 4 4.2 3 .8M12 8l-1.7 6 5 2.4 1.5 5M10.3 14l-1.5 4.5-3 3" />
+      </svg>}
+  </span>
+}
+
+function People({ walkers, view }: { walkers: Walker[], view: View }) {
+  const points = walkers.map(w => project(w.reading.point, view))
+  // Separate the badges near shared junctions, keeping their midpoint on the path.
+  const spacing = window.innerWidth <= 780 ? 27 : 36
+  const gap = points.length < 2 ? 0 : Math.max(0, spacing - Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]))
+  return walkers.map(({ reading, kind }, i) => {
+    const [x, y] = points[i]
+    const offset = (i ? .5 : -.5) * gap
+    return <div key={kind} className="person" style={{ transform: 'translate3d(' + (x + offset) + 'px,' + y + 'px,0)' }}>
+      <WalkerIcon kind={kind} arrived={reading.arrived} />
+      {!reading.arrived && <i className={reading.lit ? 'light' : 'dark'} />}
+    </div>
+  })
+}
+
+type MapWidgetProps = MapProps & { walkers?: Walker[], sky?: [number, number, number] }
+
+export function MapView(props: MapWidgetProps) {
   const { city, step, from, to, showBenches, bench } = props
   const scene = useMemo(() => makeScene(city), [city])
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -161,10 +195,11 @@ export function MapView(props: MapProps) {
   const [frame, setFrame] = useState<Frame>({ x: 0, y: 0, width: 0, height: 0 })
   const [camera, setCamera] = useState<View | null>(null)
   const [nearby, setNearby] = useState<number[]>([])
-  const view = camera ?? fit(props, frame)
+  const view = useMemo(() => camera ?? fit(props, frame), [camera, props.routes, frame, showBenches])
   const center: Point = [frame.x + frame.width / 2, frame.y + frame.height / 2]
   const measure = [1, 2, 5, 10, 20, 50, 100, 200].filter(d => d * view.scale <= 94).at(-1) ?? 1
-  const [east, south] = city.times[step].sun
+  const sky = props.sky ?? city.times[step].sun
+  const [east, south] = sky
   const angle = Math.atan2(-east, south)
   const zoom = (amount: number, anchor = center) => setCamera(prev => move(prev ?? view, frame, amount, anchor))
 
@@ -199,8 +234,8 @@ export function MapView(props: MapProps) {
     })
   }, [showBenches, bench, city, frame])
   useLayoutEffect(() => {
-    if (frame.width) paint(canvas.current!, props, scene, view)
-  })
+    if (frame.width) paint(canvas.current!, props, scene, view, sky)
+  }, [scene, view, sky, props.routes, props.active, frame.width, showBenches])
   useEffect(() => {
     const element = canvas.current!
     function wheel(e: WheelEvent) {
@@ -209,7 +244,7 @@ export function MapView(props: MapProps) {
     }
     element.addEventListener('wheel', wheel, { passive: false })
     return () => element.removeEventListener('wheel', wheel)
-  })
+  }, [view, frame])
 
   function pan(e: PointerEvent<HTMLCanvasElement>) {
     if (!pointers.current.has(e.pointerId)) return
@@ -228,6 +263,8 @@ export function MapView(props: MapProps) {
     e.preventDefault()
   }
 
+  const annotations = useMemo(() => frame.width > 0 && labels({ ...props, onBench: pickBench }, view, frame, !!props.walkers),
+    [frame, view, from, to, props.routes, showBenches, bench, step, !!props.walkers])
   return <section className="map" aria-label="Connaught Place map">
     <div className="frame" ref={guide} />
     <canvas ref={canvas} tabIndex={0} onKeyDown={keyboard}
@@ -238,7 +275,8 @@ export function MapView(props: MapProps) {
       }}
       onDoubleClick={e => zoom(1.4, [e.clientX, e.clientY])}
       onPointerMove={pan} onLostPointerCapture={e => pointers.current.delete(e.pointerId)} />
-    {frame.width > 0 && labels({ ...props, onBench: pickBench }, view, frame)}
+    {annotations}
+    {props.walkers && <People walkers={props.walkers} view={view} />}
     {nearby.length > 0 && <NearbyBenches ids={nearby} map={props} close={() => setNearby([])} />}
     <div className="compass" role="img" aria-label="North is up. The sun marks its direction.">
       <b>N</b><i /><span style={{ transform: 'rotate(' + angle + 'rad)' }}><Sun size={17} /></span>

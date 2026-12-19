@@ -41,6 +41,8 @@ test('Midpoint timing and sample order change exposure on the return trip',()=>{
     changes:[Array.from({length:60},(_,i)=>i<30?[0,1]:[])]}}
   const path={points:nodes,edgeIds:[0],meters:75,seconds:60}
   const east=journey(tiny,path,0)
+  assert.equal(positionAt(east,.9).sunnySeconds,0)
+  assert.equal(positionAt(east,15.8).sunnySeconds,15)
   assert.deepEqual(east.runs,[{start:0,end:30,lit:true},{start:30,end:60,lit:false}])
   assert.deepEqual(positionAt(east,20),{point:[25,0],lit:true,arrived:false,sunnySeconds:20})
   assert.deepEqual(positionAt(east,30),{point:[37.5,0],lit:false,arrived:false,sunnySeconds:30})

@@ -10,11 +10,13 @@ Someone crossing Connaught Place on a short winter lunch break can spend most of
 
 Dhoop compares the shortest walk with the one that spends the least time in shade inside a chosen detour limit. Drag the clock to move building shadows, change either landmark, share a walk or tap a bench to see how long it should stay in sunlight.
 
-At noon on 21 December, our model gives the shortest walk from Wenger’s to United Coffee House only 1 minute 37 seconds of direct sunlight. The alternative gets 6 minutes 19 seconds for 82 additional seconds of walking.
+At noon on 21 December, the shortest walk from Wenger’s to United Coffee House gets 1m 37s of direct sun in the departure model. A route beside the park avoids 3m 20s of shade and takes 1m 22s longer. Together those changes add 4m 42s of sunlight.
+
+Replay both paths and watch the walkers move into and out of the shade. Rechecking the sun as each person passes each point gives a slightly smaller gain of 4m 40s. Flexible start time? Compare departures over the next hour before you leave.
 
 ## Where AWS fits
 
-Amazon Corretto 21 runs our Java solar and shadow engine locally. It traces rays against 485 building footprints and computes shade for 895 walking links and 78 benches at 109 times. The browser uses those results to find routes and render a miniature of the neighbourhood. The hosted demo runs on GitHub Pages.
+Amazon Corretto 21 runs our Java solar and shadow engine locally. It traces sunlight against 485 building footprints, models 895 walking links and 78 benches, and records when light changes at 8,342 points along the paths. The browser uses those results to find routes and animate both walks, even offline. GitHub Pages serves the hosted demo.
 
 This is a clear-sky model for one neighbourhood and one winter day. Most building heights are estimated. We show how the comparison changes when those estimates move by 20% in either direction. We checked 57,225 route combinations and compared the search with exhaustive solutions on small graphs.
 

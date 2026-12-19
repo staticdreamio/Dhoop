@@ -258,7 +258,7 @@ function route(c: Context, points: Point[], sunny: boolean, selected: boolean, w
   }
 }
 
-export function paint(canvas: HTMLCanvasElement, props: MapProps, scene: Scene, view: View) {
+export function paint(canvas: HTMLCanvasElement, props: MapProps, scene: Scene, view: View, sun = props.city.times[props.step].sun) {
   const c = canvas.getContext('2d')!
   const ratio = Math.min(2, window.devicePixelRatio || 1)
   const width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio)
@@ -267,7 +267,6 @@ export function paint(canvas: HTMLCanvasElement, props: MapProps, scene: Scene, 
     canvas.height = height
   }
   c.setTransform(view.scale * ratio, 0, 0, view.scale * ratio * TILT, view.x * ratio, view.y * ratio)
-  const sun = props.city.times[props.step].sun
   ground(c, scene)
   shade(c, scene, sun)
   blocks(c, scene, sun, view.scale)

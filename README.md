@@ -2,7 +2,7 @@
 
 **How much winter sun can you get for two extra minutes of walking?**
 
-[Open the live map](https://parth171106.github.io/Dhoop/) · [Download offline](https://parth171106.github.io/Dhoop/Dhoop-offline.zip) · [90-second walkthrough](docs/DEMO.md) · [How it works](docs/METHOD.md)
+[Open the live map](https://parth171106.github.io/Dhoop/) · [Replay both walks](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny-replay) · [Download offline](https://parth171106.github.io/Dhoop/Dhoop-offline.zip) · [Walkthrough](docs/DEMO.md) · [How it works](docs/METHOD.md)
 
 ![Two walking routes around Central Park in Connaught Place, New Delhi](docs/desktop.jpg)
 
@@ -26,7 +26,15 @@ These are **departure-time estimates**. We round total walk and sunlight to whol
 
 Open the question mark to see what happens when estimated buildings get 20% shorter or taller. In **Benches**, pick **Bench 5** at noon and move the clock to 12:35.
 
-[See the mobile view](docs/mobile.jpg) · [Explore the bench map](docs/benches.jpg)
+[Mobile planner](docs/mobile.jpg) · [Mobile replay](docs/replay-mobile.jpg) · [Bench map](docs/benches.jpg)
+
+## What happens as the sun moves?
+
+![Two walkers crossing Connaught Place with synchronized sun and shade timelines](docs/replay.jpg)
+
+The planner chooses paths using shadows at the departure time. **Replay both walks** follows those paths side by side, checking the light at the time each walker passes each point. At noon, sunlight on the longer walk drops by one second and sunlight on the shorter walk rises by one second. The replay gain is **6m 18s − 1m 38s = 4m 40s**.
+
+If you can leave later, [try the same walk at 08:00](https://parth171106.github.io/Dhoop/#walk=9-8-0-2-sunny-replay). The next hour's departure options include 08:45, with 6m 17s of estimated sun compared with 5m 26s at 08:00. Each departure gets its own route and replay under the same detour limit.
 
 ## What runs where
 
@@ -58,7 +66,7 @@ The checks reproduce all three height scenarios, compare 40,000 test rays with a
 
 ## Limits
 
-This prototype covers Connaught Place, New Delhi on **21 December 2026**, 08:00–17:00 IST. It uses clear skies, a constant pace of 1.25 m/s and the shadows at departure. It includes building shade and mapped covered arcades. It omits weather, trees, terrain, queues and unmapped obstructions. Only one of 485 buildings has a directly tagged height. The rest use floor counts or assumptions. Check access and crossings on the ground. The estimates have not been field validated.
+This prototype covers Connaught Place, New Delhi on **21 December 2026**, with departures from 08:00 to 17:00 IST. It uses clear skies and a constant pace of 1.25 m/s. It includes building shade and mapped covered arcades. It omits weather, tree shade, terrain, queues and unmapped obstructions. Only one of 485 buildings has a directly tagged height. The rest use floor counts or assumptions. Check access and crossings on the ground. The estimates have not been field validated.
 
 ## Credits
 

@@ -1,10 +1,12 @@
 # Try Dhoop in 90 seconds
 
 1. Open [the lunch walk](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny). The orange line passes the park. The dark line follows the shorter route. Select either walk to highlight it.
-2. Pick **0 min** to see the shortest walk alone. Then choose **1 min**. Only four seconds of extra walking add almost three minutes of estimated sunlight. Choose **2 min** and compare again.
-3. Press **Play the day** or move the slider from 08:00 to 17:00. Watch the coloured shadows move. Zoom or drag the map and use **Fit map** to return to the route. Tap a landmark to change the destination. **Copy walk link** lets another person open the same comparison.
-4. Return to noon and open **Benches**. Choose **Bench 5**. Its next change is at 12:35. Drag to that time and use **Next sunny bench**.
-5. Open **How Dhoop works** with the question mark. Inspect the height scenarios, coverage and assumptions. On mobile, expand the bottom panel to change the walk or select a bench.
+2. Pick **0 min** to see the shortest walk alone. Then choose **1 min**. Four extra seconds buy 2m 59s more sunlight by avoiding shaded arcades. Choose **2 min** and open the gain breakdown. The 4m 42s difference is 3m 20s less shade plus 1m 22s of extra walking. Both comparisons use the shortest walk as their baseline.
+3. Select **Replay both walks** and scrub the two timelines. Each walker stops accumulating sunlight on arrival. The moving shadows trim the estimated gain by two seconds. Use **Planner** to go back.
+4. Set the clock to 08:00 and open replay again. In **When should I leave?**, compare the next hour and try 08:45. The proposed walk gets an extra 51 seconds of direct sun compared with 08:00.
+5. In the planner, press **Play the day** or move the slider. Zoom or drag the map and use **Fit map** to return to the route. Tap a landmark to change the destination. A walk link lets another person open the same comparison.
+6. Return to noon and open **Benches**. Choose **Bench 5**. Its next change is at 12:35. Drag to that time and use **Next sunny bench**.
+7. Open **How Dhoop works** with the question mark. Inspect the height scenarios, coverage and assumptions. On mobile, expand the bottom panel to change the walk or select a bench.
 
 ## Reproduce the AWS computation
 
@@ -15,6 +17,6 @@ java -version
 python tools/check.py
 ```
 
-This compiles the Java engine, checks its geometry, runs all three height scenarios on the bundled map and compares each result with the shipped data. For the routing tests, run `npm ci` followed by `npm test` using Node.js 22.14 or newer.
+This compiles the Java engine, checks its geometry, runs the minute-by-minute visibility calculation and all three height scenarios on the bundled map, and compares each result with the shipped data. With Node.js 22.14 or newer, `npm ci` followed by `npm test` checks 57,225 planner comparisons and 114,450 journeys in both directions.
 
 The browser uses the same clock and edge indices as the Java output. Changing a detour budget recomputes the optimum locally, so the walkthrough requires no paid account or live map API.

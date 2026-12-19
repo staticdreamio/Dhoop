@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
-  ArrowDownUp, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp,
-  Footprints, Link2, MapPin, Pause, Play, Sun, X,
+  ArrowDownUp, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp,
+  Footprints, Info, Link2, MapPin, Pause, Play, Sun, X,
 } from 'lucide-react'
 import type { City, Comparison, Walk } from './model'
-import { compare, stressTest } from './route'
+import { compare, explain, stressTest } from './route'
+import { duration, time } from './format'
 import { readLink, walkHash, writeLink } from './link'
 import { MapView } from './MapView'
+import { Replay } from './Replay'
 import symbol from '../sun.svg?url'
+import './styles.css'
+import './map.css'
+import './replay.css'
 
 type Mode = 'walk' | 'benches'
 type Choice = keyof Comparison
@@ -23,16 +28,6 @@ export function BenchIcon() {
     <rect x="3.5" y="5" width="17" height="5" rx="1.2" />
     <path d="M6 10v4m12-4v4m-16 0h20v2H2zM6 16l-1 4m13-4 1 4" />
   </svg>
-}
-
-function time(minute: number) {
-  return [Math.floor(minute / 60), minute % 60].map(v => String(v).padStart(2, '0')).join(':')
-}
-
-function duration(seconds: number) {
-  const mins = Math.floor(seconds / 60)
-  const secs = seconds % 60
-  return [mins ? mins + 'm' : '', secs || !mins ? secs + 's' : ''].filter(Boolean).join(' ')
 }
 
 function Endpoints({ city, from, to, change }: {
@@ -57,9 +52,8 @@ function Endpoints({ city, from, to, change }: {
   </section>
 }
 
-function Gain({ routes, budget, active }: { routes: Comparison, budget: number, active: Choice }) {
-  const gain = Math.round(routes.sunny.sunnySeconds) - Math.round(routes.shortest.sunnySeconds)
-  const extra = Math.round(routes.sunny.seconds) - Math.round(routes.shortest.seconds)
+function Gain({ routes, budget, active, open }: { routes: Comparison, budget: number, active: Choice, open?: () => void }) {
+  const { gain, extra } = explain(routes)
   let title = duration(gain) + ' more sun'
   let detail = extra ? 'for ' + duration(extra) + ' of extra walking' : 'with no extra walking time'
   if (!budget) {
@@ -74,22 +68,25 @@ function Gain({ routes, budget, active }: { routes: Comparison, budget: number, 
   }
   return <div className="gain">
     <div className="sunburst" aria-hidden="true" />
+    {open && <small>At departure</small>}
     <strong>{title}</strong>
     <span>{detail}</span>
+    {open && <button className="explain" aria-label="How is the sunlight difference calculated?"
+      title="How is the sunlight difference calculated?" onClick={open}><Info size={18} /></button>}
   </div>
 }
 
-function RouteOption({ type, walk, active, onClick }: {
-  type: Choice, walk: Walk, active: boolean, onClick: () => void
+function RouteOption({ type, walk, shade, active, onClick }: {
+  type: Choice, walk: Walk, shade: number, active: boolean, onClick: () => void
 }) {
   const isSunny = type === 'sunny'
   return <button className={'option ' + type} onClick={onClick} aria-pressed={active}>
     <span className="route-line" />
     <span className="details">
-      <b>{isSunny ? 'Sunniest' : 'Shortest'}</b>
-      <strong>{duration(Math.round(walk.seconds))}</strong>
-      <span><Sun size={15} aria-hidden="true" />{duration(Math.round(walk.sunnySeconds))} in sun</span>
-      <span>{Math.round(walk.meters)} m</span>
+      <b>{isSunny ? 'Sunniest' : 'Shortest'} <small>{Math.round(walk.meters)} m</small></b>
+      <strong>{duration(walk.seconds)}</strong>
+      <span><Sun size={15} aria-hidden="true" />{duration(walk.sunnySeconds)} sun</span>
+      <span><i className="shade-glyph" />{duration(shade)} shade</span>
     </span>
   </button>
 }
@@ -190,9 +187,10 @@ function Model({ city, step, routes, close }: {
     <article>
       <button className="info" aria-label="Close" onClick={() => ref.current?.close()}><X /></button>
       <h2 id="model-title">How Dhoop works</h2>
-      <p>Pick two stops in Connaught Place, New Delhi. Tap a map stop to set your destination. Play the day or drag the sun to see the shadows move.</p>
-      <h3>Walks</h3>
-      <p>At 1.25 m/s, the sunniest walk spends the least time in building shade within your detour limit. Ties go to the shorter path. A zero limit shows only the shortest walk.</p>
+      <Breakdown routes={routes} minute={city.times[step].minute} />
+      <h3>Two ways to measure sun</h3>
+      <p>The planner uses shadows at departure for the whole walk. At 1.25 m/s, Sunniest spends the least time in building shade within your detour limit. Ties go to the shorter path. The detour is a maximum, so the walk can use less.</p>
+      <p>Replay follows the same paths as shadows move. Each sample up to 1.25 m apart uses the nearest minute as you pass it. Replay totals can differ from the planner. Each later departure gets its own route and replay total.</p>
       <h3>How much do estimates matter?</h3>
       <p>One building has a mapped height. We estimate heights for 116 from mapped floor counts and assume floor counts for 368 others. Here’s the difference in sunlight between your two paths at {time(city.times[step].minute)} if we change the estimated heights.</p>
       <div className="scenarios">
@@ -201,7 +199,7 @@ function Model({ city, step, routes, close }: {
         <span>20% taller<b>{difference(higher)}</b></span>
       </div>
       <h3>Winter light</h3>
-      <p>Using Amazon Corretto 21, we computed the sun’s direction, building shadows, shaded paths and sunlit benches every five minutes for 21 December 2026. We use the shadows at departure for the whole walk and count 255 covered segments as shaded all day.</p>
+      <p>Using Amazon Corretto 21, we traced sunlight every minute from 08:00 to 17:20 IST on 21 December 2026. Departures and benches are shown every five minutes. We count 255 covered segments as shaded all day.</p>
       <p>The model assumes clear skies. It leaves out tree shade, awnings, haze and changes in elevation. Tree symbols are illustrative.</p>
       <h3>Map coverage</h3>
       <p>Only mapped paths and benches are included. Bench numbers are local to Dhoop. Paths, crossings and access can differ on the ground. Check conditions before you walk.</p>
@@ -210,10 +208,27 @@ function Model({ city, step, routes, close }: {
   </dialog>
 }
 
-function Share({ hash, pause }: { hash: string, pause: () => void }) {
+function Breakdown({ routes, minute }: { routes: Comparison, minute: number }) {
+  const { gain, savedShade, extra, shortestShade, sunnyShade } = explain(routes)
+  return <>
+    <h3>Planner totals at {time(minute)} IST</h3>
+    <div className="arithmetic">
+      {([routes.sunny, routes.shortest]).map((walk, i) =>
+        <div key={i}><b>{i ? 'Shortest' : 'Sunniest'}</b>
+          <span>{duration(walk.sunnySeconds)} sun + {duration(i ? shortestShade : sunnyShade)} shade = {duration(walk.seconds)}</span>
+        </div>)}
+      <strong>{!gain ? 'Both walks have the same sunlight to the nearest second.'
+        : savedShade < 0 ? duration(routes.sunny.sunnySeconds) + ' − ' + duration(routes.shortest.sunnySeconds) + ' = ' + duration(gain) + ' more sun'
+        : duration(savedShade) + ' less shade + ' + duration(extra) + ' extra walking = ' + duration(gain) + ' more sun'}</strong>
+    </div>
+    <p>We round the walk and sunlight to the nearest second. Shade is the remaining time.</p>
+  </>
+}
+
+function Share({ hash, pause, replay = false }: { hash: string, pause?: () => void, replay?: boolean }) {
   const [copied, setCopied] = useState(false)
   const [showLink, setShowLink] = useState(false)
-  const embedded = document.getElementById('city-data')?.textContent?.trim()
+  const embedded = useMemo(() => !!document.getElementById('city-data')?.textContent?.trim(), [])
   const url = (embedded || window.location.protocol === 'file:'
     ? 'https://parth171106.github.io/Dhoop/'
     : window.location.origin + window.location.pathname) + hash
@@ -224,7 +239,7 @@ function Share({ hash, pause }: { hash: string, pause: () => void }) {
     return () => clearTimeout(id)
   }, [copied])
   async function copy() {
-    pause()
+    pause?.()
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
@@ -232,10 +247,16 @@ function Share({ hash, pause }: { hash: string, pause: () => void }) {
       setShowLink(true)
     }
   }
-  return showLink
-    ? <input className="walk-url" readOnly autoFocus onFocus={e => e.target.select()} onClick={e => e.currentTarget.select()}
-        aria-label="Copy this walk link" value={url} />
-    : <button onClick={copy} className="share" aria-live="polite"><Link2 size={17} />{copied ? 'Link copied' : 'Copy walk link'}</button>
+  const label = replay ? 'Copy replay link' : 'Copy walk link'
+  return <div className="share-wrap">
+    <button onClick={copy} className="share" title={label} aria-label={label}>
+      {copied ? <Check size={19} /> : <Link2 size={19} />}
+    </button>
+    <span role="status">{copied && 'Link copied'}</span>
+    {showLink && <input className="walk-url" readOnly autoFocus onFocus={e => e.target.select()}
+      onClick={e => e.currentTarget.select()} onBlur={() => setShowLink(false)}
+      aria-label={label} value={url} />}
+  </div>
 }
 
 export function App({ city }: { city: City }) {
@@ -249,12 +270,48 @@ export function App({ city }: { city: City }) {
   const [bench, setBench] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [info, setInfo] = useState(false)
+  const [replay, setReplay] = useState(!!initial?.replay)
+  const [autoPlay, setAutoPlay] = useState(false)
   const routes = useMemo(() => compare(city, from, to, step, budget), [city, from, to, step, budget])
+  const { shortestShade, sunnyShade } = explain(routes)
   const benches = mode === 'benches'
+  const single = !budget || routes.sunny.edgeIds.join(',') === routes.shortest.edgeIds.join(',')
+  const hash = walkHash({ from, to, step, budget, active, replay: replay || undefined })
+  function showMath() {
+    setPlaying(false)
+    setInfo(true)
+  }
+  const replayButton = <button className="start-replay" onClick={() => {
+    setPlaying(false)
+    setExpanded(false)
+    setAutoPlay(true)
+    setReplay(true)
+  }}><Play size={16} fill="currentColor" />{single ? 'Replay walk' : 'Replay both walks'}</button>
 
   useEffect(() => {
-    if (!playing) writeLink({ from, to, step, budget, active })
-  }, [from, to, step, budget, active, playing])
+    if (!playing) writeLink({ from, to, step, budget, active, replay: replay || undefined })
+  }, [from, to, step, budget, active, playing, replay])
+
+  useEffect(() => {
+    function openSharedWalk() {
+      // replaceState does not emit hashchange. Ignore the same value from its file fallback.
+      if (window.location.hash === hash) return
+      const link = readLink(city)
+      if (!link) return
+      setPlaying(false)
+      setAutoPlay(false)
+      setInfo(false)
+      setExpanded(false)
+      setMode('walk')
+      setPair([link.from, link.to])
+      setStep(link.step)
+      setActive(link.active)
+      setBudget(link.budget)
+      setReplay(!!link.replay)
+    }
+    window.addEventListener('hashchange', openSharedWalk)
+    return () => window.removeEventListener('hashchange', openSharedWalk)
+  }, [city, hash])
 
   useEffect(() => {
     if (!playing) return
@@ -284,13 +341,18 @@ export function App({ city }: { city: City }) {
     setExpanded(false)
   }
 
-  return <main className={'shell' + (expanded ? ' expanded' : '')}>
+  return <main className={'shell' + (expanded ? ' expanded' : '') + (replay ? ' replaying' : benches ? '' : ' walking')}>
     <header className="masthead surface">
       <Brand />
       <div className="location"><b>Connaught Place</b><span>New Delhi</span></div>
       <button className="info" title="How Dhoop works" aria-label="How Dhoop works"
         onClick={() => { setPlaying(false); setInfo(true) }}><CircleHelp size={22} /></button>
     </header>
+    {replay ? <Replay key={hash} city={city} routes={routes} step={step} single={single} autoPlay={autoPlay}
+      from={from} to={to} budget={budget} info={info} close={() => setReplay(false)}
+      choose={t => { setAutoPlay(true); setStep(t) }}
+      share={<Share replay hash={hash} />} />
+      : <>
     <aside aria-label="Plan your visit" className="planner surface">
       <div className="modes">
         <button aria-pressed={!benches} onClick={() => switchMode('walk')}><Footprints size={18} />Walk</button>
@@ -300,22 +362,27 @@ export function App({ city }: { city: City }) {
           {expanded ? <ChevronDown /> : <ChevronUp />}
         </button>
       </div>
-      <button className="mobile summary" onClick={() => setExpanded(true)} aria-expanded={expanded} aria-controls="planner-body">
-        {benches ? <>
+      {benches ?
+        <button className="mobile summary" onClick={() => setExpanded(true)} aria-expanded={expanded} aria-controls="planner-body">
           <BenchReading city={city} step={step} bench={bench} />
           <BenchStrip city={city} step={step} bench={bench} />
           <span>{city.times[step].lit.filter(Boolean).length} of {city.benches.length} in sun <b>Explore benches <ChevronUp size={15} /></b></span>
-        </> : <>
-          <div>{city.places[from].name} → {city.places[to].name}</div>
-          <Gain routes={routes} budget={budget} active={active} />
-          <span>{active === 'sunny' ? 'Sunniest' : 'Shortest'} · {duration(Math.round(routes[active].seconds))} walk <b>Compare <ChevronUp size={15} /></b></span>
-        </>}
-      </button>
+        </button> :
+        <div className="mobile summary">
+          <button className="summary-pair" onClick={() => setExpanded(true)} aria-expanded={expanded} aria-controls="planner-body">
+            <span>{city.places[from].name} → {city.places[to].name}</span><small>At departure</small>
+          </button>
+          <Gain routes={routes} budget={budget} active={active} open={showMath} />
+          <button className="compare" onClick={() => setExpanded(true)} aria-expanded={expanded} aria-controls="planner-body">
+            {active === 'sunny' ? 'Sunniest' : 'Shortest'} · {duration(routes[active].seconds)} walk <b>Compare <ChevronUp size={15} /></b>
+          </button>
+        </div>}
+      {!benches && <div className="mobile launch">{replayButton}</div>}
       <div className="planner-body" id="planner-body">
         {benches ? <BenchData city={city} step={step} bench={bench} choose={setBench} jump={jump} /> : <>
           <Endpoints city={city} from={from} to={to} change={change} />
           <fieldset className="budget">
-            <legend>Detour limit</legend>
+            <legend>Maximum detour</legend>
             <div>
               {[0, 1, 2, 3, 5].map(n =>
                 <button key={n} aria-pressed={budget === n} onClick={() => {
@@ -325,11 +392,14 @@ export function App({ city }: { city: City }) {
             </div>
           </fieldset>
           <section className="results" aria-label="Compare walks" aria-live={playing ? 'off' : 'polite'}>
-            <Gain routes={routes} budget={budget} active={active} />
-            {!!budget && <RouteOption type="sunny" active={active === 'sunny'} walk={routes.sunny} onClick={() => select('sunny')} />}
-            <RouteOption type="shortest" active={active === 'shortest'} walk={routes.shortest} onClick={() => select('shortest')} />
+            <Gain routes={routes} budget={budget} active={active} open={showMath} />
+            {!!budget && <RouteOption type="sunny" active={active === 'sunny'} walk={routes.sunny} shade={sunnyShade} onClick={() => select('sunny')} />}
+            <RouteOption type="shortest" active={active === 'shortest'} walk={routes.shortest} shade={shortestShade} onClick={() => select('shortest')} />
           </section>
-          <Share hash={walkHash({ from, to, step, budget, active })} pause={() => setPlaying(false)} />
+          <div className="launch">
+            {replayButton}
+            <Share hash={hash} pause={() => setPlaying(false)} />
+          </div>
         </>}
       </div>
     </aside>
@@ -337,6 +407,7 @@ export function App({ city }: { city: City }) {
     <MapView city={city} step={step} routes={routes} from={from} to={to} active={active}
       onPlace={id => id !== from && change(from, id)}
       showBenches={benches} bench={bench} onBench={setBench} />
+    </>}
     <footer>
       <button onClick={() => { setPlaying(false); setInfo(true) }}>Clear sky · Estimated heights</button>
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>

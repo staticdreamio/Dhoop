@@ -98,7 +98,7 @@ export function positionAt(trip:Journey,elapsed:number):Reading {
     if(lit)sun+=Math.min(t,r.end)-r.start
   }
   return {point:[a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])],lit,arrived:false,
-          sunnySeconds:Math.min(Math.round(sun*real),trip.sunnySeconds,Math.round(t))}
+          sunnySeconds:Math.min(Math.round(sun*real),trip.sunnySeconds,Math.floor(t))}
 }
 
 /** Compare the proposed walk at each allowed departure. Replan before
