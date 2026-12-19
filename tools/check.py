@@ -13,6 +13,9 @@ actual = json.loads((ROOT / "public/city.json").read_bytes())
 source = json.loads((ROOT / "data/map.json").read_bytes())
 if any(actual.get(key) != val for key, val in source.items()):
     raise ValueError("Change in map inputs. Rerun tools/prepare.py")
+if actual.get("replay") != simulate(source, "--replay"):
+    raise ValueError("Minute-by-minute walking samples differ from the bundled data")
+print("PASS | reproduced minute-by-minute exposure history", flush=True)
 for name, factor in (("baseline", 1), ("lower", .8), ("higher", 1.2)):
     data = deepcopy(source)
     for block in data["buildings"]:

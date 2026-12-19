@@ -46,9 +46,9 @@ def compile_engine():
                     str(CLASSES), str(ROOT / "tools/SunEngine.java")], check=True)
 
 
-def simulate(city):
+def simulate(city, *args):
     raw = subprocess.run([java("java"), "-Djava.awt.headless=true", "-cp",
-                          str(CLASSES), "SunEngine"], check=True, text=True,
+                          str(CLASSES), "SunEngine", *args], check=True, text=True,
                          input=encode(city), stdout=subprocess.PIPE)
     return json.loads(raw.stdout)
 
@@ -68,6 +68,7 @@ if __name__ == "__main__":
             base[name] = {i: shade for i, shade in enumerate(other["shade"])
                           if shade != base["shade"][i]}
     city["times"] = baseline
+    city["replay"] = simulate(city, "--replay")
     city["defaults"] = {"from": 9, "to": 8, "step": 48}
     target = ROOT / "public/city.json"
     target.parent.mkdir(exist_ok=True)

@@ -13,6 +13,11 @@ export interface City {
   benches: Point[]
   center: [number,number] // latitude, longitude
   date: string // 2026-12-21
+  replay: {
+    start:number
+    sun:[number,number,number][]
+    changes:number[][][] // edge, sample, minutes from start at which visibility toggles
+  }
   times: {
     minute:number
     sun:[number,number,number]

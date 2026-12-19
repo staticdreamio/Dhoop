@@ -16,6 +16,8 @@ The two-minute alternative adds 102.954 m and avoids 249.597 m of shade. Togethe
 
 We round walking and sunlight times to the nearest second and use the difference for displayed shade. For the shortest walk that gives 429 − 97 = 332 seconds. Rounding the raw shade independently would give 331 seconds, leaving a one-second gap. Whole-second changes use the displayed values. The extra decimal places above make the arithmetic reproducible and say nothing about measurement accuracy.
 
+If you are **already taking the one-minute option**, moving to the two-minute option adds 1m 18s of walking and saves another 25s of shade. The additional sunlight between those two rows is 1m 43s. The 4m 42s gain always refers to the original shortest walk.
+
 ## The sky
 
 [SunEngine.java](../tools/SunEngine.java) uses the [NOAA fractional-year equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) with Indian Standard Time and the centre of Connaught Place. It computes equation of time, declination and hour angle, then an east, south, up vector every five minutes from 08:00 through 17:00 on 21 December 2026. At solar noon the model puts the sun roughly 38° above the southern horizon.
@@ -32,7 +34,17 @@ Amazon Corretto 21 executes the Java engine. Independent clock snapshots run in 
 2. Discard an arrival if its length plus the shortest remaining distance would exceed the cap. Also discard a candidate when another arrival at that junction is at least as good on both measures. Both tests are safe because the remaining suffix costs the same from that junction in a fixed snapshot.
 3. Stop at the first feasible destination popped from the queue, or retain the shortest walk when shade cannot be improved. Traversing a cycle adds length and never removes shade. The reverse journey uses the same path in reverse.
 
-The selected time is a stationary snapshot. A real walker sees the sun move, may pause at crossings, and may travel at a different pace. Times are rounded to the nearest second for comparison. That display precision does not imply field accuracy.
+The route search uses the shadows at departure. The replay checks the selected paths with changing shadows. Neither accounts for pauses at crossings or changes in pace.
+
+## As the walkers move
+
+The [replay](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny-replay) keeps both paths fixed. For each of 8,342 sampling points, the Java engine computes sunlight visibility every minute from 08:00 through 17:20. The last 20 minutes cover journeys starting at 17:00. The longest tested walk takes 16m 59s. Storing only transitions reduces 4,679,862 visibility states to 12,681 changes. Each sample starts shaded, and a change at minute zero means it starts in sunlight.
+
+[journey.ts](../src/journey.ts) divides the distance already walked plus half the next sample interval by 1.25 m/s. It takes the visibility at the nearest minute to that passing time and adds the interval's duration to the appropriate total. A reverse walk visits samples in reverse order, so it may get a different amount of sun. Walkers stop accumulating sunlight at their own arrivals.
+
+At noon the replay estimates **6m 18s in sun versus 1m 38s**, a gain of **4m 40s**. That is two seconds less than the departure estimate because the shade moves. The height sensitivity panel still applies to the departure snapshot.
+
+For each possible departure in the next hour, the app repeats the original search and replays the proposed walk. It compares up to 13 departures five minutes apart, ending at 17:00. The chart ranks these proposals by total sunlight, then by shorter duration and earlier departure. It does not search every possible path under a changing sky.
 
 ## Sensitivity and checks
 

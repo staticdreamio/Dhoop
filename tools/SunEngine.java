@@ -6,10 +6,21 @@ import java.util.*;
 /** Direct-beam visibility on flat ground, using metre coordinates east, south, up. */
 public final class SunEngine {
     static final int START = 480, END = 1020, STEP = 5;
+    // Keep tracing after the final selectable departure to cover arrival.
+    static final int TRACE_END = END + 20;
     static final double SAMPLE_METRES = 1.25;
     record Point(double x, double y) {}
     record Vector(double east, double south, double up) {}
     record Link(Point a, Point b, double length, boolean covered) {}
+    static int samples(Link link) {
+        return (int)Math.ceil(link.length / SAMPLE_METRES);
+    }
+
+    static Point midpoint(Link link, int index, int count) {
+        double t = (index + .5) / count;
+        return new Point(link.a.x + t * (link.b.x - link.a.x),
+                         link.a.y + t * (link.b.y - link.a.y));
+    }
     record Segment(Point a, Point b) {}
     record Data(double latitude, double longitude, LocalDate date, List<Block> blocks,
                 List<Link> links, List<Point> benches) {}
@@ -116,12 +127,10 @@ public final class SunEngine {
 
         double shade(Link link) {
             if (night || link.covered) return link.length;
-            int n = (int)Math.ceil(link.length / SAMPLE_METRES);
+            int n = samples(link);
             int hits = 0;
             for (int i = 0; i < n; i++) {
-                double t = (i + .5) / n;
-                if (shaded(new Point(link.a.x + t * (link.b.x - link.a.x),
-                        link.a.y + t * (link.b.y - link.a.y)))) hits++;
+                if (shaded(midpoint(link, i, n))) hits++;
             }
             return link.length * hits / n;
         }
@@ -143,6 +152,56 @@ public final class SunEngine {
         return "{\"minute\":" + minute + ",\"sun\":[" + round(v.east, 1e8) + ","
                 + round(v.south, 1e8) + "," + round(v.up, 1e8) + "],\"shade\":["
                 + shade + "],\"lit\":[" + lit + "]}";
+    }
+
+    /** Store only state transitions. Each edge has its own ordered row of
+     * sample points. A change at offset zero means the point starts in sun. */
+    static String replay(Data data) {
+        int count = TRACE_END - START + 1;
+        int sampleCount = data.links.stream().mapToInt(SunEngine::samples).sum();
+        var directions = new String[count];
+        var daylight = new BitSet[count];
+        Arrays.parallelSetAll(daylight, minute -> {
+            Vector v = sun(data.latitude, data.longitude, data.date, START + minute);
+            directions[minute] = "[" + round(v.east, 1e8) + "," + round(v.south, 1e8)
+                    + "," + round(v.up, 1e8) + "]";
+            var sky = new Sky(v, data.blocks);
+            var light = new BitSet(sampleCount);
+            int offset = 0;
+            for (Link link : data.links) {
+                int n = samples(link);
+                if (!link.covered) {
+                    for (int i = 0; i < n; i++)
+                        if (!sky.shaded(midpoint(link, i, n))) light.set(offset+i);
+                }
+                offset += n;
+            }
+            return light;
+        });
+        int sample = 0, events = 0;
+        var rows = new StringJoiner(",", "[", "]");
+        for (Link link : data.links) {
+            var row = new StringJoiner(",", "[", "]");
+            for (int i=0; i<samples(link); i++, sample++) {
+                boolean wasLit = false;
+                var changes = new StringJoiner(",", "[", "]");
+                for (int t=0; t<count; t++) {
+                    boolean lit = daylight[t].get(sample);
+                    if (lit != wasLit) {
+                        changes.add(Integer.toString(t));
+                        wasLit = lit;
+                        events++;
+                    }
+                }
+                row.add(changes.toString());
+            }
+            rows.add(row.toString());
+        }
+        System.err.printf(Locale.ROOT,
+                "%,d walking samples | %d minutes | %,d visibility states | %,d changes%n",
+                sampleCount, count, sampleCount * count, events);
+        return "{\"start\":" + START + ",\"sun\":[" + String.join(",", directions)
+                + "],\"changes\":" + rows + "}";
     }
 
     /** Compact whitespace stream from prepare.py avoids a third-party JSON dependency. */
@@ -185,6 +244,10 @@ public final class SunEngine {
                 + " / " + Runtime.version());
         System.err.printf("%d buildings | %d walk links | %d benches%n",
                 data.blocks.size(), data.links.size(), data.benches.size());
+        if (args.length == 1 && args[0].equals("--replay")) {
+            System.out.println(replay(data));
+            return;
+        }
         String[] times = new String[1 + (END - START) / STEP];
         Arrays.parallelSetAll(times, i -> simulate(data, START + STEP * i));
         System.out.println("[" + String.join(",", times) + "]");
