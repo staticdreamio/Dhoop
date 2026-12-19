@@ -10,13 +10,21 @@ Crossing Connaught Place on a winter lunch break, you can take a covered arcade 
 
 ## [Try Wenger’s to United Coffee House at noon](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny)
 
-| Detour allowed | Walk | Estimated direct sun | Extra walking |
-| --- | ---: | ---: | ---: |
-| 0 minutes | 7m 09s | 1m 37s | — |
-| 1 minute | 7m 13s | 4m 36s | 4s |
-| 2 minutes | 8m 31s | 6m 19s | 1m 22s |
+The detour limit is the maximum extra time you are willing to walk. Each row compares a different path with the same start and destination. All changes are relative to the shortest walk.
 
-The two-minute option adds **4 minutes 42 seconds of sunlight** in this model. Open the question mark to see what happens when estimated buildings get 20% shorter or taller. In **Benches**, pick **Bench 5** at noon and move the clock to 12:35.
+| Detour limit | Total walk | In sun | In shade | Extra walking | Less shade | More sun |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 min | 7m 09s | 1m 37s | 5m 32s | — | — | — |
+| 1 min | 7m 13s | 4m 36s | 2m 37s | 4s | 2m 55s | **2m 59s** |
+| 2 min | 8m 31s | 6m 19s | 2m 12s | 1m 22s | 3m 20s | **4m 42s** |
+
+**Where do the extra 4m 42s come from?** Changing paths trades 3m 20s of shade for sunshine. Add 1m 22s of extra walking and the gain is 4m 42s. You can also subtract the sun columns directly, 6m 19s − 1m 37s = 4m 42s.
+
+The one-minute option is just 4.978 m longer, but it cuts the distance in covered arcades from about 378 m to 152 m. A small change in distance can mean a large change in exposure.
+
+These are **departure-time estimates**. We round total walk and sunlight to whole seconds, then subtract to get shade so each row adds up. [Check the raw distances and calculations](docs/METHOD.md#check-the-noon-example).
+
+Open the question mark to see what happens when estimated buildings get 20% shorter or taller. In **Benches**, pick **Bench 5** at noon and move the clock to 12:35.
 
 [See the mobile view](docs/mobile.jpg) · [Explore the bench map](docs/benches.jpg)
 

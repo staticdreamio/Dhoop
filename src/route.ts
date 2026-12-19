@@ -1,6 +1,21 @@
 import type { City, Walk, Comparison } from './model.ts'
 
 export const SPEED = 1.25 // metres per second
+
+/** Display walk and sunlight rounded to seconds. Derive shade as the
+ * remainder so that sun + shade = total, even near half-second boundaries. */
+export function explain({shortest, sunny}: Comparison) {
+  const shortestShade = shortest.seconds - shortest.sunnySeconds
+  const sunnyShade = sunny.seconds - sunny.sunnySeconds
+  return {
+    gain: sunny.sunnySeconds - shortest.sunnySeconds,
+    extra: sunny.seconds - shortest.seconds,
+    savedShade: shortestShade - sunnyShade,
+    shortestShade,
+    sunnyShade,
+  }
+}
+
 const MM = 1000
 interface Arc { to: number; mm: number; edge: number }
 interface Cost { node: number; cost: number; tie: number }

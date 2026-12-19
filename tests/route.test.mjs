@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {compare, stressTest} from '../src/route.ts'
+import {compare, stressTest, explain} from '../src/route.ts'
 import {readLink, walkHash} from '../src/link.ts'
 const city = JSON.parse(fs.readFileSync(new URL('../public/city.json',import.meta.url)))
 const {places, times, edges} = city
@@ -20,6 +20,27 @@ test('Winter snapshots and height scenarios are internally consistent',()=>{
       assert.ok((t.lower[i] ?? shade)<=shade && (t.higher[i] ?? shade)>=shade)
       if (arcades.has(i)) assert.equal(shade,edges[i][2])
     }
+  }
+})
+
+test('Noon example reconciles against actual link distances and exposure',()=>{
+  // limit, length, shaded length, covered arcades, total, sun, shade, extra, saved, gain
+  for(const [limit,m,shade,arcade,seconds,sun,remaining,extra,saved,gain] of [
+    [0,535.654,414.181,378.078,429,97,332,0,0,0],
+    [1,540.632,195.541,152.293,433,276,157,4,175,179],
+    [2,638.608,164.584,52.807,511,379,132,82,200,282],
+  ]){
+    const pair = compare(city,9,8,48,limit)
+    const path = pair.sunny
+    const sum = fn => Number(path.edgeIds.reduce((s,id)=>s+fn(id),0).toFixed(3))
+    assert.equal(sum(id=>edges[id][2]),m)
+    assert.equal(sum(id=>times[48].shade[id]),shade)
+    assert.equal(sum(id=>city.covered.includes(id)?edges[id][2]:0),arcade)
+    assert.equal(Math.round(m/1.25),seconds)
+    assert.equal(Math.round((m-shade)/1.25),sun)
+    assert.deepEqual(explain(pair),{extra,gain,savedShade:saved,shortestShade:332,sunnyShade:remaining})
+    assert.equal(path.seconds,seconds)
+    assert.equal(path.sunnySeconds,sun)
   }
 })
 
@@ -88,6 +109,12 @@ test('All Delhi combinations respect connectivity, budget and dominance',()=>{
       let lastShade=Infinity
       for (const budget of [0,1,2,3,5]) {
         const {shortest:a,sunny:b}=compare(city,i,j,step,budget)
+        const breakdown=explain({shortest:a,sunny:b})
+        assert.equal(breakdown.gain,breakdown.savedShade+breakdown.extra)
+        assert.equal(breakdown.shortestShade+a.sunnySeconds,a.seconds)
+        assert.equal(breakdown.sunnyShade+b.sunnySeconds,b.seconds)
+        assert.ok(breakdown.extra>=0 && breakdown.extra<=60*budget)
+        assert.ok(breakdown.savedShade>=-1 && breakdown.gain>=0)
         count++
         assert.ok(b.meters>=a.meters && b.meters<=a.meters+75*budget+1e-8)
         assert.ok(b.shaded<=a.shaded && b.shaded<=lastShade)

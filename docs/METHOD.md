@@ -2,6 +2,20 @@
 
 **The question** is how little time you can spend in building shade while getting somewhere on foot. The unit of cost is shaded metres. At a constant 1.25 m/s, two extra minutes permit at most 150 extra metres. A longer loop in full sun would inflate a simple sunlight total. Minimizing shade with a shorter-distance tie break rules that out.
 
+## Check the noon example
+
+At 1.25 m/s, divide total metres by 1.25 to get walking seconds. Subtract shaded metres from total metres, then divide by 1.25 to get direct-sun seconds. Each row is the actual sequence of links chosen from Wenger’s to United Coffee House at noon, with sunlight held at departure.
+
+| Detour limit | Walk (m) | Shade (m) | Sun (m) | Walk (s) | Sun (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 min | 535.654 | 414.181 | 121.473 | 428.5232 | 97.1784 |
+| 1 min | 540.632 | 195.541 | 345.091 | 432.5056 | 276.0728 |
+| 2 min | 638.608 | 164.584 | 474.024 | 510.8864 | 379.2192 |
+
+The two-minute alternative adds 102.954 m and avoids 249.597 m of shade. Together those changes add 352.551 m of sunlight, or **282.0408 s**. This is about 4m 42s. The actual detour is 82.3632 s, within the 120 s limit.
+
+We round walking and sunlight times to the nearest second and use the difference for displayed shade. For the shortest walk that gives 429 − 97 = 332 seconds. Rounding the raw shade independently would give 331 seconds, leaving a one-second gap. Whole-second changes use the displayed values. The extra decimal places above make the arithmetic reproducible and say nothing about measurement accuracy.
+
 ## The sky
 
 [SunEngine.java](../tools/SunEngine.java) uses the [NOAA fractional-year equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) with Indian Standard Time and the centre of Connaught Place. It computes equation of time, declination and hour angle, then an east, south, up vector every five minutes from 08:00 through 17:00 on 21 December 2026. At solar noon the model puts the sun roughly 38° above the southern horizon.
