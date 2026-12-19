@@ -1,6 +1,6 @@
 # Dhoop — A sunnier winter walk
 
-[Live demo](https://parth171106.github.io/Dhoop/) · [Source](https://github.com/parth171106/Dhoop)
+[Live demo](https://staticdreamio.github.io/Dhoop/) · [Source](https://github.com/staticdreamio/Dhoop)
 
 ## The problem
 
