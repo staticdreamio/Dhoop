@@ -2,7 +2,7 @@
 
 **How much winter sun can you get for two extra minutes of walking?**
 
-[Open the live map](https://parth171106.github.io/Dhoop/) · [Replay both walks](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny-replay) · [Download offline](https://parth171106.github.io/Dhoop/Dhoop-offline.zip) · [Walkthrough](docs/DEMO.md) · [How it works](docs/METHOD.md)
+[Open the live map](https://staticdreamio.github.io/Dhoop/) · [Replay both walks](https://staticdreamio.github.io/Dhoop/#walk=9-8-48-2-sunny-replay) · [Download offline](https://staticdreamio.github.io/Dhoop/Dhoop-offline.zip) · [Walkthrough](docs/DEMO.md) · [How it works](docs/METHOD.md)
 
 ![Two walking routes around Central Park in Connaught Place, New Delhi](docs/desktop.jpg)
 
@@ -12,9 +12,9 @@ Choose a neighbourhood, set a walking budget and see where the sun reaches the p
 
 | Map | Example walk | Winter demo | Landmarks | Benches |
 | --- | --- | --- | ---: | ---: |
-| [Connaught Place, New Delhi](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny) | Wenger’s to United Coffee House | 12:00 IST | 15 | 78 |
-| [Church Street, Bengaluru](https://parth171106.github.io/Dhoop/?area=church#walk=1-16-48-2-sunny) | MG Road Boulevard to Opera Circle | 12:00 IST | 20 | 9 |
-| [Fort, Mumbai](https://parth171106.github.io/Dhoop/?area=fort#walk=12-2-0-2-sunny) | Cross Maidan NW bend to Bhikha Behram Well | 08:00 IST | 14 | 1 |
+| [Connaught Place, New Delhi](https://staticdreamio.github.io/Dhoop/#walk=9-8-48-2-sunny) | Wenger’s to United Coffee House | 12:00 IST | 15 | 78 |
+| [Church Street, Bengaluru](https://staticdreamio.github.io/Dhoop/?area=church#walk=1-16-48-2-sunny) | MG Road Boulevard to Opera Circle | 12:00 IST | 20 | 9 |
+| [Fort, Mumbai](https://staticdreamio.github.io/Dhoop/?area=fort#walk=12-2-0-2-sunny) | Cross Maidan NW bend to Bhikha Behram Well | 08:00 IST | 14 | 1 |
 
 Use the neighbourhood menu beside the logo to switch maps. **Show all landmarks** zooms out to the available endpoints. For closely spaced markers, use the Start and Destination menus. The three networks are separate.
 
@@ -34,7 +34,7 @@ The weather is a regional model estimate. The route’s sun and shade counters d
 
 For a repeatable comparison the map opens on **21 December 2026**. Choose **Today** or **Tomorrow** to recompute the shadows. The offline edition contains all three maps, the example day and the calendar calculation. It makes no weather requests.
 
-## [Try Wenger’s to United Coffee House at noon](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny)
+## [Try Wenger’s to United Coffee House at noon](https://staticdreamio.github.io/Dhoop/#walk=9-8-48-2-sunny)
 
 The detour limit is the maximum extra time you are willing to walk. Each row compares a different path with the same start and destination. All changes are relative to the shortest walk.
 
@@ -60,7 +60,7 @@ Open the question mark to see what happens when estimated buildings get 20% shor
 
 The planner chooses paths using shadows at the departure time. **Replay both walks** follows those paths side by side, checking the light at the time each walker passes each point. At noon, sunlight on the longer walk drops by one second and sunlight on the shorter walk rises by one second. The replay gain is **6m 18s − 1m 38s = 4m 40s**.
 
-If you can leave later, [try the same walk at 08:00](https://parth171106.github.io/Dhoop/#walk=9-8-0-2-sunny-replay). The next hour's departure options include 08:45, with 6m 17s of estimated sun compared with 5m 26s at 08:00. Each departure gets its own route and replay under the same detour limit.
+If you can leave later, [try the same walk at 08:00](https://staticdreamio.github.io/Dhoop/#walk=9-8-0-2-sunny-replay). The next hour's departure options include 08:45, with 6m 17s of estimated sun compared with 5m 26s at 08:00. Each departure gets its own route and replay under the same detour limit.
 
 ## What runs where
 
