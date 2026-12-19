@@ -1,0 +1,219 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
+import { Maximize, Minus, Plus, Sun } from 'lucide-react'
+import { makeScene, paint, project, TILT } from './atlas'
+import type { View } from './atlas'
+import type { MapProps, Point } from './model'
+
+type Frame = { x: number, y: number, width: number, height: number }
+const MIN = .46
+const MAX = 12
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
+
+function fit(props: MapProps, frame: Frame): View {
+  const { routes, city, showBenches } = props
+  const points = showBenches ? city.benches : [...routes.sunny.points, ...routes.shortest.points]
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1])
+  const x1 = Math.min(...xs), x2 = Math.max(...xs)
+  const y1 = Math.min(...ys), y2 = Math.max(...ys)
+  const w = x2 - x1, h = (y2 - y1) * TILT
+  const small = frame.width < 560
+  const scale = Math.max(MIN, Math.min(
+    (frame.width - (small ? 48 : 154)) / Math.max(small ? 280 : 350, w),
+    (frame.height - (small ? 54 : 96)) / Math.max(small ? 180 : 245, h),
+    2.6,
+  ))
+  return {
+    x: frame.x + (frame.width - (x1 + x2) * scale) / 2,
+    y: frame.y + (frame.height - (y1 + y2) * scale * TILT) / 2 + 7, scale,
+  }
+}
+
+function move(view: View, frame: Frame, zoom: number, origin: Point, target = origin): View {
+  const scale = clamp(view.scale * zoom, MIN, MAX)
+  const x = target[0] - (origin[0] - view.x) * scale / view.scale
+  const y = target[1] - (origin[1] - view.y) * scale / view.scale
+  const cx = frame.x + frame.width / 2, cy = frame.y + frame.height / 2
+  return {
+    x: clamp(x, cx - scale * 430, cx + scale * 430),
+    y: clamp(y, cy - scale * 430 * TILT, cy + scale * 430 * TILT), scale,
+  }
+}
+
+function gesture(contacts: Map<number, Point>) {
+  const [a, b] = contacts.values()
+  if (!b) return { point: a, gap: 1 }
+  const point: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  return { point, gap: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])) }
+}
+
+function labels(props: MapProps, view: View, frame: Frame) {
+  const { city, from, to, showBenches, bench, step, routes } = props
+  const occupied: Frame[] = []
+  const items: ReactNode[] = []
+  const small = frame.width < 560
+  const places = city.places.map(p => ({ name: p.name, point: project(city.nodes[p.node], view) }))
+  const position = ([x, y]: Point) => ({ left: x, top: y })
+  function reserve(x: number, y: number, width: number, height: number, force = false, caption = false) {
+    // The strip on the right is clear between the compass and the zoom controls.
+    const margin = caption && !small && y > 105 && y < frame.y + frame.height - 102 ? 66 : 6
+    if (!force && (x - width / 2 < frame.x - 6 || x + width / 2 > frame.x + frame.width + margin ||
+      y - height / 2 < frame.y - 15 || y + height / 2 > frame.y + frame.height + 25 ||
+      occupied.some(b => Math.abs(b.x - x) * 2 < b.width + width && Math.abs(b.y - y) * 2 < b.height + height))) return false
+    occupied.push({ x, y, width, height })
+    return true
+  }
+
+  if (!showBenches) {
+    for (const points of [routes.shortest.points, routes.sunny.points]) {
+      for (const p of points) reserve(...project(p, view), 18, 18, true)
+    }
+    for (const id of [from, to]) {
+      const [x, y] = places[id].point
+      reserve(x, y - 14, 40, 54, true)
+      items.push(<span key={'pin' + id} style={{ left: x, top: y }} aria-hidden="true"
+        className={'pin ' + (id === from ? 'first' : 'last')}><i /></span>)
+    }
+    for (const id of [from, to]) {
+      const { name, point: [x, y] } = places[id]
+      if (small && view.scale < 1.25) continue
+      const w = (small ? 6.6 : 7.45) * name.length + 21
+      const dir = x <= frame.x + frame.width / 2 ? -1 : 1
+      const clamped = clamp(x, frame.x + w / 2, frame.x + frame.width - w / 2)
+      const px = dir * (w / 2 + 23)
+      const spots: Point[] = [
+        [x + px, y - 18], [clamped, y + 31], [clamped, y - 63],
+        [x - px, y - 18], [clamped, y + 50], [clamped, y - 80],
+      ]
+      const spot = spots.find(([a, b]) => reserve(a, b, w, small ? 27 : 33, false, true))
+      if (spot) items.push(<span aria-hidden="true" key={'name' + id} style={position(spot)} className="pin-name">{name}</span>)
+    }
+    places.forEach(({ point, name }, id) => {
+      if (id === from || id === to) return
+      const [x, y] = point
+      if (x < frame.x || x > frame.x + frame.width || y < frame.y || y > frame.y + frame.height) return
+      if (Math.min(...[from, to].map(i => Math.hypot(x - places[i].point[0], y - places[i].point[1]))) < 40) return
+      const park = name.includes('Park')
+      const nameShort = name.replace('Rajiv Chowk ', '')
+      const w = 7 * nameShort.length + 6
+      const tag = (!small || park || view.scale > 1.25) && reserve(x, y + 18, w, 18)
+      reserve(x, y, 20, 20, true)
+      items.push(<button className={'stop' + (park ? ' park' : '')} key={id} style={position(point)}
+        aria-label={'Set destination to ' + name} title={'Walk to ' + name}
+        onClick={() => props.onPlace(id)}><i /><span hidden={!tag}>{nameShort}</span></button>)
+    })
+  } else {
+    city.benches.forEach((p, id) => {
+      const point = project(p, view)
+      if (point[0] < -10 || point[1] < -10 || point[0] > window.innerWidth + 10 || point[1] > window.innerHeight + 10) return
+      const lit = city.times[step].lit[id]
+      const selected = bench === id
+      reserve(...point, 17, 17, true)
+      if (selected) reserve(point[0], point[1] - 37, 94, 34, true)
+      items.push(<button key={id} style={position(point)} aria-pressed={selected}
+        className={'seat ' + (lit ? 'lit' : 'unlit')} tabIndex={-1}
+        title={'Bench ' + (id + 1) + (lit ? ' · In sunlight' : ' · In shade')}
+        onClick={() => props.onBench(id)}><i />{selected && <b>Bench {id + 1}</b>}</button>)
+    })
+  }
+  city.labels.forEach(({ point, name }) => {
+    const park = name.includes('Park')
+    if (!showBenches && places.some(p => p.name === name)) return
+    if (!park && view.scale < 1.05) return
+    const [x, y] = project(point, view)
+    if (!reserve(x, y - 6, name.length * 8 + 8, 21)) return
+    items.push(<span key={name} className={'landmark' + (park ? ' park' : '')}
+      style={{ left: x, top: y - 6 }} aria-hidden="true">{name}</span>)
+  })
+  return items
+}
+
+export function MapView(props: MapProps) {
+  const { city, step, from, to, showBenches, bench } = props
+  const scene = useMemo(() => makeScene(city), [city])
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const guide = useRef<HTMLDivElement>(null)
+  const pointers = useRef(new Map<number, Point>())
+  const [frame, setFrame] = useState<Frame>({ x: 0, y: 0, width: 0, height: 0 })
+  const [camera, setCamera] = useState<View | null>(null)
+  const view = camera ?? fit(props, frame)
+  const center: Point = [frame.x + frame.width / 2, frame.y + frame.height / 2]
+  const measure = [1, 2, 5, 10, 20, 50, 100, 200].filter(d => d * view.scale <= 94).at(-1) ?? 1
+  const [east, south] = city.times[step].sun
+  const angle = Math.atan2(-east, south)
+  const zoom = (amount: number, anchor = center) => setCamera(prev => move(prev ?? view, frame, amount, anchor))
+
+  useLayoutEffect(() => {
+    const resize = new ResizeObserver(() => {
+      const { x, y, width, height } = guide.current!.getBoundingClientRect()
+      setFrame({ x, y, width, height })
+      setCamera(null)
+    })
+    resize.observe(guide.current!)
+    return () => resize.disconnect()
+  }, [])
+  useLayoutEffect(() => { setCamera(null) }, [from, to, showBenches])
+  useLayoutEffect(() => {
+    if (!showBenches || bench == null) return
+    setCamera(prev => {
+      if (!prev) return prev
+      const p = project(city.benches[bench], prev)
+      const inside = p[0] > frame.x + 30 && p[0] < frame.x + frame.width - 30 &&
+        p[1] > frame.y + 55 && p[1] < frame.y + frame.height - 25
+      return inside ? prev : move(prev, frame, 1, p, [frame.x + frame.width / 2, frame.y + frame.height / 2])
+    })
+  }, [showBenches, bench, city, frame])
+  useLayoutEffect(() => {
+    if (frame.width) paint(canvas.current!, props, scene, view)
+  })
+  useEffect(() => {
+    const element = canvas.current!
+    function wheel(e: WheelEvent) {
+      e.preventDefault()
+      zoom(Math.exp(-clamp(e.deltaY, -190, 190) * .0025), [e.clientX, e.clientY])
+    }
+    element.addEventListener('wheel', wheel, { passive: false })
+    return () => element.removeEventListener('wheel', wheel)
+  })
+
+  function pan(e: PointerEvent<HTMLCanvasElement>) {
+    if (!pointers.current.has(e.pointerId)) return
+    const last = gesture(pointers.current)
+    pointers.current.set(e.pointerId, [e.clientX, e.clientY])
+    const next = gesture(pointers.current)
+    setCamera(prev => move(prev ?? view, frame, next.gap / last.gap, last.point, next.point))
+  }
+  function keyboard(e: KeyboardEvent) {
+    const keys: Record<string, Point> = { ArrowLeft: [55, 0], ArrowRight: [-55, 0], ArrowUp: [0, 55], ArrowDown: [0, -55] }
+    if (keys[e.key]) setCamera(move(view, frame, 1, [0, 0], keys[e.key]))
+    else if (['+', '='].includes(e.key)) zoom(1.3)
+    else if (e.key === '-') zoom(1 / 1.3)
+    else if (e.key === 'Home') setCamera(null)
+    else return
+    e.preventDefault()
+  }
+
+  return <section className="map" aria-label="Connaught Place map">
+    <div className="frame" ref={guide} />
+    <canvas ref={canvas} tabIndex={0} onKeyDown={keyboard}
+      aria-label="Building shadows. Use arrow keys to pan, plus and minus to zoom, and Home to reset."
+      onPointerDown={e => {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        pointers.current.set(e.pointerId, [e.clientX, e.clientY])
+      }}
+      onDoubleClick={e => zoom(1.4, [e.clientX, e.clientY])}
+      onPointerMove={pan} onLostPointerCapture={e => pointers.current.delete(e.pointerId)} />
+    {frame.width > 0 && labels(props, view, frame)}
+    <div className="compass" role="img" aria-label="North is up. The sun marks its direction.">
+      <b>N</b><i /><span style={{ transform: 'rotate(' + angle + 'rad)' }}><Sun size={17} /></span>
+    </div>
+    <div className="tools">
+      <button className="surface" title="Fit map" aria-label="Fit map" onClick={() => setCamera(null)}><Maximize size={19} /></button>
+      <div className="surface">
+        <button title="Zoom in" aria-label="Zoom in" disabled={view.scale >= MAX} onClick={() => zoom(1.3)}><Plus size={21} /></button>
+        <button title="Zoom out" aria-label="Zoom out" disabled={view.scale <= MIN} onClick={() => zoom(1 / 1.3)}><Minus size={21} /></button>
+      </div>
+    </div>
+    <span className="scale" style={{ width: measure * view.scale }}>{measure} m</span>
+  </section>
+}
