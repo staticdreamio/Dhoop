@@ -57,13 +57,21 @@ function Endpoints({ city, from, to, change }: {
   </section>
 }
 
-function Gain({ routes, budget }: { routes: Comparison, budget: number }) {
+function Gain({ routes, budget, active }: { routes: Comparison, budget: number, active: Choice }) {
   const gain = Math.round(routes.sunny.sunnySeconds) - Math.round(routes.shortest.sunnySeconds)
   const extra = Math.round(routes.sunny.seconds) - Math.round(routes.shortest.seconds)
-  const title = gain ? duration(gain) + ' more sun' : 'One best walk'
-  const detail = !budget ? 'Increase the detour limit to look for more sun.'
-    : !gain ? 'The shortest walk also has the least shade.'
-    : extra ? 'for ' + duration(extra) + ' of extra walking' : 'with no extra walking time'
+  let title = duration(gain) + ' more sun'
+  let detail = extra ? 'for ' + duration(extra) + ' of extra walking' : 'with no extra walking time'
+  if (!budget) {
+    title = 'Shortest walk'
+    detail = 'Raise the limit to look for more sun.'
+  } else if (!gain) {
+    title = 'Same sunlight'
+    detail = 'Both walks get ' + duration(routes.shortest.sunnySeconds) + ' in sun.'
+  } else if (active === 'shortest') {
+    title = extra ? duration(extra) + ' faster' : 'Same walk time'
+    detail = duration(gain) + ' less sun than Sunniest'
+  }
   return <div className="gain">
     <div className="sunburst" aria-hidden="true" />
     <strong>{title}</strong>
@@ -299,7 +307,7 @@ export function App({ city }: { city: City }) {
           <span>{city.times[step].lit.filter(Boolean).length} of {city.benches.length} in sun <b>Explore benches <ChevronUp size={15} /></b></span>
         </> : <>
           <div>{city.places[from].name} → {city.places[to].name}</div>
-          <Gain routes={routes} budget={budget} />
+          <Gain routes={routes} budget={budget} active={active} />
           <span>{active === 'sunny' ? 'Sunniest' : 'Shortest'} · {duration(Math.round(routes[active].seconds))} walk <b>Compare <ChevronUp size={15} /></b></span>
         </>}
       </button>
@@ -317,7 +325,7 @@ export function App({ city }: { city: City }) {
             </div>
           </fieldset>
           <section className="results" aria-label="Compare walks" aria-live={playing ? 'off' : 'polite'}>
-            <Gain routes={routes} budget={budget} />
+            <Gain routes={routes} budget={budget} active={active} />
             {!!budget && <RouteOption type="sunny" active={active === 'sunny'} walk={routes.sunny} onClick={() => select('sunny')} />}
             <RouteOption type="shortest" active={active === 'shortest'} walk={routes.shortest} onClick={() => select('shortest')} />
           </section>

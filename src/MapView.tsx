@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { Maximize, Minus, Plus, Sun } from 'lucide-react'
+import { Maximize, Minus, Plus, Sun, X } from 'lucide-react'
 import { makeScene, paint, project, TILT } from './atlas'
 import type { View } from './atlas'
 import type { MapProps, Point } from './model'
@@ -58,7 +58,7 @@ function labels(props: MapProps, view: View, frame: Frame) {
     // The strip on the right is clear between the compass and the zoom controls.
     const margin = caption && !small && y > 105 && y < frame.y + frame.height - 102 ? 66 : 6
     if (!force && (x - width / 2 < frame.x - 6 || x + width / 2 > frame.x + frame.width + margin ||
-      y - height / 2 < frame.y - 15 || y + height / 2 > frame.y + frame.height + 25 ||
+      y - height / 2 < frame.y - 15 || y + height / 2 > frame.y + frame.height ||
       occupied.some(b => Math.abs(b.x - x) * 2 < b.width + width && Math.abs(b.y - y) * 2 < b.height + height))) return false
     occupied.push({ x, y, width, height })
     return true
@@ -96,11 +96,13 @@ function labels(props: MapProps, view: View, frame: Frame) {
       const park = name.includes('Park')
       const nameShort = name.replace('Rajiv Chowk ', '')
       const w = 7 * nameShort.length + 6
-      const tag = (!small || park || view.scale > 1.25) && reserve(x, y + 18, w, 18)
+      // The placement frame ends above the clock at every breakpoint.
+      const above = y + 31 > frame.y + frame.height
+      const tag = (!small || park || view.scale > 1.25) && reserve(x, y + (above ? -18 : 18), w, 18)
       reserve(x, y, 20, 20, true)
       items.push(<button className={'stop' + (park ? ' park' : '')} key={id} style={position(point)}
         aria-label={'Set destination to ' + name} title={'Walk to ' + name}
-        onClick={() => props.onPlace(id)}><i /><span hidden={!tag}>{nameShort}</span></button>)
+        onClick={() => props.onPlace(id)}><i /><span className={above ? 'above' : ''} hidden={!tag}>{nameShort}</span></button>)
     })
   } else {
     city.benches.forEach((p, id) => {
@@ -128,6 +130,28 @@ function labels(props: MapProps, view: View, frame: Frame) {
   return items
 }
 
+function NearbyBenches({ ids, map, close }: { ids: number[], map: MapProps, close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { ref.current?.showModal() }, [])
+  return <dialog ref={ref} className="nearby" aria-labelledby="nearby-title" onClose={close}
+    onClick={e => { if (e.target === ref.current) ref.current.close() }}>
+    <section>
+      <button className="info" aria-label="Close" onClick={() => ref.current?.close()}><X size={20} /></button>
+      <h2 id="nearby-title">Nearby benches</h2>
+      <div>{ids.map(id => {
+        const lit = map.city.times[map.step].lit[id]
+        return <button key={id} aria-pressed={map.bench === id} onClick={() => {
+          map.onBench(id)
+          ref.current?.close()
+        }}>
+          Bench {id + 1}
+          <span className={lit ? 'lit-dot' : 'dark-dot'}>{lit ? 'Sun' : 'Shade'}</span>
+        </button>
+      })}</div>
+    </section>
+  </dialog>
+}
+
 export function MapView(props: MapProps) {
   const { city, step, from, to, showBenches, bench } = props
   const scene = useMemo(() => makeScene(city), [city])
@@ -136,12 +160,23 @@ export function MapView(props: MapProps) {
   const pointers = useRef(new Map<number, Point>())
   const [frame, setFrame] = useState<Frame>({ x: 0, y: 0, width: 0, height: 0 })
   const [camera, setCamera] = useState<View | null>(null)
+  const [nearby, setNearby] = useState<number[]>([])
   const view = camera ?? fit(props, frame)
   const center: Point = [frame.x + frame.width / 2, frame.y + frame.height / 2]
   const measure = [1, 2, 5, 10, 20, 50, 100, 200].filter(d => d * view.scale <= 94).at(-1) ?? 1
   const [east, south] = city.times[step].sun
   const angle = Math.atan2(-east, south)
   const zoom = (amount: number, anchor = center) => setCamera(prev => move(prev ?? view, frame, amount, anchor))
+
+  function pickBench(id: number) {
+    const [x, y] = project(city.benches[id], view)
+    const overlapping = city.benches.flatMap((point, index) => {
+      const [px, py] = project(point, view)
+      return Math.hypot(px - x, py - y) < 24 ? [index] : []
+    })
+    if (overlapping.length > 1) setNearby(overlapping)
+    else props.onBench(id)
+  }
 
   useLayoutEffect(() => {
     const resize = new ResizeObserver(() => {
@@ -203,7 +238,8 @@ export function MapView(props: MapProps) {
       }}
       onDoubleClick={e => zoom(1.4, [e.clientX, e.clientY])}
       onPointerMove={pan} onLostPointerCapture={e => pointers.current.delete(e.pointerId)} />
-    {frame.width > 0 && labels(props, view, frame)}
+    {frame.width > 0 && labels({ ...props, onBench: pickBench }, view, frame)}
+    {nearby.length > 0 && <NearbyBenches ids={nearby} map={props} close={() => setNearby([])} />}
     <div className="compass" role="img" aria-label="North is up. The sun marks its direction.">
       <b>N</b><i /><span style={{ transform: 'rotate(' + angle + 'rad)' }}><Sun size={17} /></span>
     </div>

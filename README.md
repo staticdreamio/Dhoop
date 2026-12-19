@@ -2,13 +2,13 @@
 
 **How much winter sun can you get for two extra minutes of walking?**
 
-[Open the live map](https://parth171106.github.io/Dhoop/) · [Try the noon walk](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny) · [90-second walkthrough](docs/DEMO.md) · [How it works](docs/METHOD.md)
+[Open the live map](https://parth171106.github.io/Dhoop/) · [Download offline](https://parth171106.github.io/Dhoop/Dhoop-offline.zip) · [90-second walkthrough](docs/DEMO.md) · [How it works](docs/METHOD.md)
 
 ![Two walking routes around Central Park in Connaught Place, New Delhi](docs/desktop.jpg)
 
 Crossing Connaught Place on a winter lunch break, you can take a covered arcade or follow the edge of Central Park. Dhoop makes that choice visible. Change the time, choose two of 15 landmarks, then decide how long you can spare. The map also shows which of 78 benches should still be in sunlight when you sit down.
 
-## Try Wenger’s to United Coffee House at noon
+## [Try Wenger’s to United Coffee House at noon](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny)
 
 | Detour allowed | Walk | Estimated direct sun | Extra walking |
 | --- | ---: | ---: | ---: |
