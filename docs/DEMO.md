@@ -1,6 +1,6 @@
 # Try Dhoop in 90 seconds
 
-1. Open [the lunch walk](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny). The orange line passes the park. The dark line follows the shorter route. Select either walk to highlight it.
+1. Open [the lunch walk](https://staticdreamio.github.io/Dhoop/#walk=9-8-48-2-sunny). The orange line passes the park. The dark line follows the shorter route. Select either walk to highlight it.
 2. Pick **0 min** to see the shortest walk alone. Then choose **1 min**. Four extra seconds buy 2m 59s more sunlight by avoiding shaded arcades. Choose **2 min** and open the gain breakdown. The 4m 42s difference is 3m 20s less shade plus 1m 22s of extra walking. Both comparisons use the shortest walk as their baseline.
 3. Select **Replay both walks** and scrub the two timelines. Each walker stops accumulating sunlight on arrival. The moving shadows trim the estimated gain by two seconds. Use **Planner** to go back.
 4. Set the clock to 08:00 and open replay again. In **When should I leave?**, compare the next hour and try 08:45. The proposed walk gets an extra 51 seconds of direct sun compared with 08:00.
