@@ -1,5 +1,7 @@
 """Inline the production build and the computed city in a portable HTML file."""
 import base64
+import json
+from areas import AREAS
 import mimetypes
 import re
 from pathlib import Path
@@ -43,7 +45,9 @@ html, css_count = re.subn(r'<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>', in
 slot = 'id="city-data"></script>'
 if not js_count or not css_count or slot not in html:
     raise RuntimeError("Build layout changed, inspect dist/index.html")
-city = (dist / "city.json").read_text(encoding="utf8").replace("<", r"\u003c")
+maps = {key: json.loads((dist / (area["asset"] + ".json")).read_bytes())
+        for key, area in AREAS.items()}
+city = json.dumps(maps, separators=(",", ":")).replace("<", r"\u003c")
 html = html.replace(slot, 'id="city-data">' + city + "</script>")
 notices = (dist / "NOTICE.txt").read_text(encoding="utf8").replace("</", r"<\/")
 html = html.replace("</body>", '<script type="text/plain" id="licences">' + notices + "</script></body>")

@@ -7,6 +7,7 @@ import type { City, Comparison } from './model'
 import { MapView, WalkerIcon } from './MapView'
 import type { Walker } from './MapView'
 import { duration, time } from './format'
+import { displayDate } from './area'
 
 interface Props {
   city: City
@@ -49,7 +50,7 @@ const DepartureChart = memo(function DepartureChart({ city, options, choose }: D
   const label = (option: Departure) => time(city.times[option.step].minute)
   if (first === last) return <section className="departures">
     <h3>Last departure</h3>
-    <p>17:00 IST is the final start time. Move the planner clock back to compare departures.</p>
+    <p>{time(city.times.at(-1)!.minute)} IST is the final start time. Move the planner clock back to compare departures.</p>
   </section>
   const tied = options.filter(o => o.sunnySeconds === high).length > 1
   const difference = selected.sunnySeconds - first.sunnySeconds
@@ -243,7 +244,7 @@ export function Replay({ city, step, from, to, budget, routes, single, autoPlay,
       <div className="replay-details">
         <div className="itinerary">
           <b>{city.places[from].name} → {city.places[to].name}</b>
-          <span>{time(departure)} IST · 21 Dec 2026 · {budget ? 'Up to ' + budget + ' min extra' : 'No detour'}</span>
+          <span>{time(departure)} IST · {displayDate(city.date)} · {budget ? 'Up to ' + budget + ' min extra' : 'No detour'}</span>
         </div>
         <div className="gain replay-gain">
           <div className="sunburst" aria-hidden="true" />

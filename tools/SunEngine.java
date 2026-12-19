@@ -7,7 +7,6 @@ import java.util.*;
 public final class SunEngine {
     static final int START = 480, END = 1020, STEP = 5;
     // Keep tracing after the final selectable departure to cover arrival.
-    static final int TRACE_END = END + 20;
     static final double SAMPLE_METRES = 1.25;
     record Point(double x, double y) {}
     record Vector(double east, double south, double up) {}
@@ -156,8 +155,9 @@ public final class SunEngine {
 
     /** Store only state transitions. Each edge has its own ordered row of
      * sample points. A change at offset zero means the point starts in sun. */
-    static String replay(Data data) {
-        int count = TRACE_END - START + 1;
+    static String replay(Data data, int tail) {
+        if (tail < 1 || tail > 120) throw new IllegalArgumentException("Bad trace horizon");
+        int count = END + tail - START + 1;
         int sampleCount = data.links.stream().mapToInt(SunEngine::samples).sum();
         var directions = new String[count];
         var daylight = new BitSet[count];
@@ -244,8 +244,8 @@ public final class SunEngine {
                 + " / " + Runtime.version());
         System.err.printf("%d buildings | %d walk links | %d benches%n",
                 data.blocks.size(), data.links.size(), data.benches.size());
-        if (args.length == 1 && args[0].equals("--replay")) {
-            System.out.println(replay(data));
+        if (args.length >= 1 && args[0].equals("--replay")) {
+            System.out.println(replay(data, args.length > 1 ? Integer.parseInt(args[1]) : 20));
             return;
         }
         String[] times = new String[1 + (END - START) / STEP];

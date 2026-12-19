@@ -14,12 +14,16 @@ At noon on 21 December, the shortest walk from Wenger’s to United Coffee House
 
 Replay both paths and watch the walkers move into and out of the shade. Rechecking the sun as each person passes each point gives a slightly smaller gain of 4m 40s. Flexible start time? Compare departures over the next hour before you leave.
 
+## Beyond Delhi
+
+Choose Church Street in Bengaluru or Fort in Mumbai to try the same comparison on different street layouts. Dhoop covers 49 walking endpoints and 88 mapped benches in total. Open the weather panel to check current conditions and plan a walk today or tomorrow. For each upcoming hour, Dhoop combines the forecast direct sunlight strength with the seconds the chosen path spends outside building shade. Pick a suggestion to replay that departure.
+
 ## Where AWS fits
 
-Amazon Corretto 21 runs our Java solar and shadow engine locally. It traces sunlight against 485 building footprints, models 895 walking links and 78 benches, and records when light changes at 8,342 points along the paths. The browser uses those results to find routes and animate both walks, even offline. GitHub Pages serves the hosted demo.
+Amazon Corretto 21 runs our Java solar and shadow engine locally. It traces the example day against 2,280 building footprints and records changes in sunlight at 16,380 points across 1,481 walking links. The browser uses those results to find routes and animate both walks, even offline. For other dates a browser worker recalculates the shadows using the same geometry. GitHub Pages serves the hosted demo.
 
-This is a clear-sky model for one neighbourhood and one winter day. Most building heights are estimated. We show how the comparison changes when those estimates move by 20% in either direction. We checked 57,225 route combinations and compared the search with exhaustive solutions on small graphs.
+The three neighbourhoods use a clear-sky model of building shadows. A weather forecast describes the surrounding area. Trees, changing access and local cloud shadows remain outside our model. Most building heights are estimated. We show how the comparison changes when those estimates move by 20% in either direction. We checked 210,370 route combinations and 420,740 directed journeys. On small graphs we verified the search by trying every possible simple path.
 
 ## Credits
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), adapted under ODbL 1.0. The solar equations follow [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The project uses React, TypeScript, Vite, Lucide, DM Sans, Manrope, Python, Shapely and NetworkX. [Full credits](../README.md#credits). OpenAI ChatGPT and Codex assisted with ideation, design, implementation, tests, documentation and demo preparation. The walkthrough uses synthesized narration.
+Weather data by [Open-Meteo](https://open-meteo.com/), CC BY 4.0. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), adapted under ODbL 1.0. The solar equations follow [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The project uses React, TypeScript, Vite, Lucide, DM Sans, Manrope, Python, Shapely and NetworkX. [Full credits](../README.md#credits). OpenAI ChatGPT and Codex assisted with ideation, design, implementation, tests, documentation and demo preparation. The walkthrough uses synthesized narration.

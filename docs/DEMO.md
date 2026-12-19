@@ -8,6 +8,12 @@
 6. Return to noon and open **Benches**. Choose **Bench 5**. Its next change is at 12:35. Drag to that time and use **Next sunny bench**.
 7. Open **How Dhoop works** with the question mark. Inspect the height scenarios, coverage and assumptions. On mobile, expand the bottom panel to change the walk or select a bench.
 
+## Choose an area and a real forecast
+
+1. Select **Church Street · Bengaluru** beside the logo, then **Show all landmarks**. Try the metro or a bookshop. Switch to **Fort · Mumbai** to see how the long morning shadows change a walk near Cross Maidan.
+2. Open the weather control. Check the area and report time, then compare hourly forecast strength with the time your chosen walk stays out of building shade. Select an hour. The map recalculates shadows on the chosen date. A link to the walk keeps that date and time.
+3. Compare **Today**, **Tomorrow** and **Winter demo**. Weather only appears online. The standalone file includes all maps and works without a forecast.
+
 ## Reproduce the AWS computation
 
 Use [Amazon Corretto 21](https://docs.aws.amazon.com/corretto/latest/corretto-21-ug/downloads-list.html) with Python 3.11+ and run the following commands from the repository.
@@ -17,6 +23,6 @@ java -version
 python tools/check.py
 ```
 
-This compiles the Java engine, checks its geometry, runs the minute-by-minute visibility calculation and all three height scenarios on the bundled map, and compares each result with the shipped data. With Node.js 22.14 or newer, `npm ci` followed by `npm test` checks 57,225 planner comparisons and 114,450 journeys in both directions.
+This compiles the Java engine, checks its geometry, runs the minute-by-minute visibility calculation and all three height scenarios on the bundled map, and compares each result with the shipped data. With Node.js 22.14 or newer, `npm ci` followed by `npm test` checks 210,370 planner comparisons and 420,740 journeys in both directions.
 
 The browser uses the same clock and edge indices as the Java output. Changing a detour budget recomputes the optimum locally, so the walkthrough requires no paid account or live map API.

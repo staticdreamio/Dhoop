@@ -1,37 +1,46 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
-import { Check, Maximize, Minus, Plus, Sun, X } from 'lucide-react'
+import { Check, MapPinned, Maximize, Minus, Plus, Sun, X } from 'lucide-react'
+import { areas } from './area'
 import type { Reading } from './journey'
 import { makeScene, paint, project, TILT } from './atlas'
 import type { View } from './atlas'
 import type { MapProps, Point } from './model'
 
 type Frame = { x: number, y: number, width: number, height: number }
-const MIN = .46
 const MAX = 12
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
-function fit(props: MapProps, frame: Frame): View {
+// A city can span the whole walking radius. Allow small phones to zoom out
+// far enough to keep both route pins and their touch targets on the map.
+function minimum(frame: Frame) {
+  return Math.max(.08, Math.min(.46, (frame.width - 48) / 900, (frame.height - 68) / (900 * TILT)))
+}
+
+function fit(props: MapProps, frame: Frame, overview: boolean): View {
   const { routes, city, showBenches } = props
-  const points = showBenches ? city.benches : [...routes.sunny.points, ...routes.shortest.points]
+  const points = showBenches ? city.benches : [
+    ...routes.sunny.points, ...routes.shortest.points,
+    ...(overview ? city.places.map(place => city.nodes[place.node]) : []),
+  ]
   const xs = points.map(p => p[0]), ys = points.map(p => p[1])
   const x1 = Math.min(...xs), x2 = Math.max(...xs)
   const y1 = Math.min(...ys), y2 = Math.max(...ys)
   const w = x2 - x1, h = (y2 - y1) * TILT
   const small = frame.width < 560
-  const scale = Math.max(MIN, Math.min(
+  const scale = Math.max(minimum(frame), Math.min(
     (frame.width - (small ? 48 : 154)) / Math.max(small ? 280 : 350, w),
-    (frame.height - (small ? 54 : 96)) / Math.max(small ? 180 : 245, h),
+    (frame.height - (small ? 68 : 96)) / Math.max(small ? 180 : 245, h),
     2.6,
   ))
   return {
     x: frame.x + (frame.width - (x1 + x2) * scale) / 2,
-    y: frame.y + (frame.height - (y1 + y2) * scale * TILT) / 2 + 7, scale,
+    y: frame.y + (frame.height - (y1 + y2) * scale * TILT) / 2 + (small ? 12 : 7), scale,
   }
 }
 
 function move(view: View, frame: Frame, zoom: number, origin: Point, target = origin): View {
-  const scale = clamp(view.scale * zoom, MIN, MAX)
+  const scale = clamp(view.scale * zoom, minimum(frame), MAX)
   const x = target[0] - (origin[0] - view.x) * scale / view.scale
   const y = target[1] - (origin[1] - view.y) * scale / view.scale
   const cx = frame.x + frame.width / 2, cy = frame.y + frame.height / 2
@@ -48,7 +57,7 @@ function gesture(contacts: Map<number, Point>) {
   return { point, gap: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])) }
 }
 
-function labels(props: MapProps, view: View, frame: Frame, replay = false) {
+function labels(props: MapProps, view: View, frame: Frame, replay: boolean, overview: boolean) {
   const { city, from, to, showBenches, bench, step, routes } = props
   const occupied: Frame[] = []
   const items: ReactNode[] = []
@@ -57,7 +66,7 @@ function labels(props: MapProps, view: View, frame: Frame, replay = false) {
   const position = ([x, y]: Point) => ({ left: x, top: y })
   function reserve(x: number, y: number, width: number, height: number, force = false, caption = false) {
     // The strip on the right is clear between the compass and the zoom controls.
-    const margin = caption && !small && y > 105 && y < frame.y + frame.height - 102 ? 66 : 6
+    const margin = caption && !small && y > 110 && y < frame.y + frame.height - 164 ? 66 : 6
     if (!force && (x - width / 2 < frame.x - 6 || x + width / 2 > frame.x + frame.width + margin ||
       y - height / 2 < frame.y - 15 || y + height / 2 > frame.y + frame.height ||
       occupied.some(b => Math.abs(b.x - x) * 2 < b.width + width && Math.abs(b.y - y) * 2 < b.height + height))) return false
@@ -77,7 +86,7 @@ function labels(props: MapProps, view: View, frame: Frame, replay = false) {
     }
     for (const id of [from, to]) {
       const { name, point: [x, y] } = places[id]
-      if (small && view.scale < 1.25) continue
+      if (small && view.scale < 1.25 && !overview) continue
       const w = (small ? 6.6 : 7.45) * name.length + 21
       const dir = x <= frame.x + frame.width / 2 ? -1 : 1
       const clamped = clamp(x, frame.x + w / 2, frame.x + frame.width - w / 2)
@@ -94,13 +103,13 @@ function labels(props: MapProps, view: View, frame: Frame, replay = false) {
       if (id === from || id === to) return
       const [x, y] = point
       if (x < frame.x || x > frame.x + frame.width || y < frame.y || y > frame.y + frame.height) return
-      if (Math.min(...[from, to].map(i => Math.hypot(x - places[i].point[0], y - places[i].point[1]))) < 40) return
+      if (Math.min(...[from, to].map(i => Math.hypot(x - places[i].point[0], y - places[i].point[1]))) < (overview ? 20 : 40)) return
       const park = name.includes('Park')
       const nameShort = name.replace('Rajiv Chowk ', '')
       const w = 7 * nameShort.length + 6
       // The placement frame ends above the clock at every breakpoint.
       const above = y + 31 > frame.y + frame.height
-      const tag = (!small || park || view.scale > 1.25) && reserve(x, y + (above ? -18 : 18), w, 18)
+      const tag = (overview || !small || park || view.scale > 1.25) && reserve(x, y + (above ? -18 : 18), w, 18)
       reserve(x, y, 20, 20, true)
       items.push(<button className={'stop' + (park ? ' park' : '')} key={id} style={position(point)}
         aria-label={'Set destination to ' + name} title={'Walk to ' + name}
@@ -194,8 +203,13 @@ export function MapView(props: MapWidgetProps) {
   const pointers = useRef(new Map<number, Point>())
   const [frame, setFrame] = useState<Frame>({ x: 0, y: 0, width: 0, height: 0 })
   const [camera, setCamera] = useState<View | null>(null)
+  const [overview, setOverview] = useState(false)
   const [nearby, setNearby] = useState<number[]>([])
-  const view = useMemo(() => camera ?? fit(props, frame), [camera, props.routes, frame, showBenches])
+  const view = useMemo(() => camera ?? fit(props, frame, overview), [camera, props.routes, frame, showBenches, overview])
+  function fitMap(all = false) {
+    setCamera(null)
+    setOverview(all)
+  }
   const center: Point = [frame.x + frame.width / 2, frame.y + frame.height / 2]
   const measure = [1, 2, 5, 10, 20, 50, 100, 200].filter(d => d * view.scale <= 94).at(-1) ?? 1
   const sky = props.sky ?? city.times[step].sun
@@ -222,7 +236,7 @@ export function MapView(props: MapWidgetProps) {
     resize.observe(guide.current!)
     return () => resize.disconnect()
   }, [])
-  useLayoutEffect(() => { setCamera(null) }, [from, to, showBenches])
+  useLayoutEffect(() => { fitMap() }, [from, to, showBenches])
   useLayoutEffect(() => {
     if (!showBenches || bench == null) return
     setCamera(prev => {
@@ -258,14 +272,15 @@ export function MapView(props: MapWidgetProps) {
     if (keys[e.key]) setCamera(move(view, frame, 1, [0, 0], keys[e.key]))
     else if (['+', '='].includes(e.key)) zoom(1.3)
     else if (e.key === '-') zoom(1 / 1.3)
-    else if (e.key === 'Home') setCamera(null)
+    else if (e.key === 'Home') fitMap()
     else return
     e.preventDefault()
   }
 
-  const annotations = useMemo(() => frame.width > 0 && labels({ ...props, onBench: pickBench }, view, frame, !!props.walkers),
-    [frame, view, from, to, props.routes, showBenches, bench, step, !!props.walkers])
-  return <section className="map" aria-label="Connaught Place map">
+  const annotations = useMemo(() => frame.width > 0 && labels({ ...props, onBench: pickBench }, view, frame, !!props.walkers, overview),
+    [frame, view, from, to, props.routes, showBenches, bench, step, !!props.walkers, overview])
+  const area = areas.find(item => item.id === city.area)
+  return <section className="map" aria-label={(area?.name ?? 'Walking') + ' map'}>
     <div className="frame" ref={guide} />
     <canvas ref={canvas} tabIndex={0} onKeyDown={keyboard}
       aria-label="Building shadows. Use arrow keys to pan, plus and minus to zoom, and Home to reset."
@@ -282,10 +297,14 @@ export function MapView(props: MapWidgetProps) {
       <b>N</b><i /><span style={{ transform: 'rotate(' + angle + 'rad)' }}><Sun size={17} /></span>
     </div>
     <div className="tools">
-      <button className="surface" title="Fit map" aria-label="Fit map" onClick={() => setCamera(null)}><Maximize size={19} /></button>
+      {!showBenches && !props.walkers && <button className="surface overview" aria-pressed={overview && !camera}
+        title="Show all landmarks" aria-label="Show all landmarks" onClick={() => fitMap(!overview || !!camera)}>
+        <MapPinned size={20} />
+      </button>}
+      <button className="surface" title="Fit map" aria-label="Fit map" onClick={() => fitMap()}><Maximize size={19} /></button>
       <div className="surface">
         <button title="Zoom in" aria-label="Zoom in" disabled={view.scale >= MAX} onClick={() => zoom(1.3)}><Plus size={21} /></button>
-        <button title="Zoom out" aria-label="Zoom out" disabled={view.scale <= MIN} onClick={() => zoom(1 / 1.3)}><Minus size={21} /></button>
+        <button title="Zoom out" aria-label="Zoom out" disabled={view.scale <= minimum(frame)} onClick={() => zoom(1 / 1.3)}><Minus size={21} /></button>
       </div>
     </div>
     <span className="scale" style={{ width: measure * view.scale }}>{measure} m</span>

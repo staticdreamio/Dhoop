@@ -1,8 +1,10 @@
-/** Coordinates use metres east and south of the centre of Connaught Place. */
+/** Coordinates use metres east and south of the selected neighbourhood centre. */
 export type Point = [number,number]
 export type Polygon = Point[][] // exterior followed by zero or more holes
 export interface City {
-  buildings: {rings:Polygon,h:number,estimated:boolean}[]
+  area: string
+  covered: number[]
+  buildings: {rings:Polygon,h:number,estimated:boolean,levels:number|null}[]
   roads: {points:Point[],width:number,kind:'major'|'local'|'walk'}[]
   parks: Polygon[]
   trees: Point[]
@@ -12,7 +14,7 @@ export interface City {
   places: {name:string,node:number}[]
   benches: Point[]
   center: [number,number] // latitude, longitude
-  date: string // 2026-12-21
+  date: string // ISO date in India
   replay: {
     start:number
     sun:[number,number,number][]

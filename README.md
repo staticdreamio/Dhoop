@@ -6,7 +6,33 @@
 
 ![Two walking routes around Central Park in Connaught Place, New Delhi](docs/desktop.jpg)
 
-Crossing Connaught Place on a winter lunch break, you can take a covered arcade or follow the edge of Central Park. Dhoop makes that choice visible. Change the time, choose two of 15 landmarks, then decide how long you can spare. The map also shows which of 78 benches should still be in sunlight when you sit down.
+Choose a neighbourhood, set a walking budget and see where the sun reaches the pavement. Dhoop combines a building shadow model with [Open-Meteo](https://open-meteo.com/) weather forecasts. It can also tell you when a sunny bench is about to fall into shade.
+
+## Three walks to try
+
+| Map | Example walk | Winter demo | Landmarks | Benches |
+| --- | --- | --- | ---: | ---: |
+| [Connaught Place, New Delhi](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny) | Wenger’s to United Coffee House | 12:00 IST | 15 | 78 |
+| [Church Street, Bengaluru](https://parth171106.github.io/Dhoop/?area=church#walk=1-16-48-2-sunny) | MG Road Boulevard to Opera Circle | 12:00 IST | 20 | 9 |
+| [Fort, Mumbai](https://parth171106.github.io/Dhoop/?area=fort#walk=12-2-0-2-sunny) | Cross Maidan NW bend to Bhikha Behram Well | 08:00 IST | 14 | 1 |
+
+Use the neighbourhood menu beside the logo to switch maps. **Show all landmarks** zooms out to the available endpoints. For closely spaced markers, use the Start and Destination menus. The three networks are separate.
+
+[See Bengaluru](docs/bengaluru.jpg) · [See Mumbai](docs/mumbai.jpg) · [See Mumbai on a phone](docs/mumbai-mobile.jpg)
+
+## When should I leave?
+
+Open the **weather button** or tap the date below the clock. Check the current temperature, cloud cover, precipitation, sunrise and sunset for the selected area. The report includes its model time in IST. The online app checks for updates every 15 minutes while visible. Refresh also works on demand.
+
+**Plan now** uses the current five-minute slot during 08:00–17:00 IST. Outside those hours you can plan for the next morning. Pick a bar to try that departure, or use the suggested hour. Dhoop ranks future hours by forecast direct sunlight strength multiplied by time out of building shade on the selected walk. It recalculates the route and moving shadows for each departure. [Read the calculation](docs/METHOD.md#weather-and-dates).
+
+![Current conditions, forecast sunlight strength and a departure recommendation](docs/weather.jpg)
+
+[See the forecast on a phone](docs/weather-mobile.jpg)
+
+The weather is a regional model estimate. The route’s sun and shade counters describe what would be possible in clear skies. The suggestions use the forecast to compare times without inventing a street-level cloud measurement. The clock and shared walk link pin the date and departure, so a weather refresh will not move a walk you are inspecting.
+
+For a repeatable comparison the map opens on **21 December 2026**. Choose **Today** or **Tomorrow** to recompute the shadows. The offline edition contains all three maps, the example day and the calendar calculation. It makes no weather requests.
 
 ## [Try Wenger’s to United Coffee House at noon](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny)
 
@@ -38,13 +64,13 @@ If you can leave later, [try the same walk at 08:00](https://parth171106.github.
 
 ## What runs where
 
-* **Amazon Corretto 21** runs [our Java shadow engine](tools/SunEngine.java) locally. It calculates the winter sun vector, tests rays against extruded footprints and samples paths at intervals of at most 1.25 m. It computes 97,555 link measurements and 8,502 bench checks per height scenario.
+* **Amazon Corretto 21** runs [our Java shadow engine](tools/SunEngine.java) locally. It calculates the winter sun vector, tests rays against extruded footprints and samples paths at intervals of at most 1.25 m. Across the three maps it computes 161,429 walking link measurements and 9,592 bench checks per height scenario. A browser worker uses the same geometry for other dates.
 * **TypeScript** solves a distance-constrained route search in the browser. It minimizes shaded metres, chooses the shorter walk on ties and prunes partial routes that cannot reach the destination in time. [Read the algorithm and test results](docs/METHOD.md).
-* **React and Canvas** draw the city, project the same sun vectors, update comparisons and preserve a walk in a shareable URL. GitHub Pages serves static files. No API key, live tile service, geolocation or sign-in is required.
+* **React and Canvas** draw the city, project the same sun vectors, update comparisons and preserve a walk in a shareable URL. GitHub Pages serves static files. No API key, live tile service, geolocation or sign-in is required. Weather requests send only the selected map centre and forecast settings. Like other network requests, they expose the requester’s IP address to the provider.
 
 ## Run locally
 
-Use Node.js 22.14+ and npm. The checked-in [city data](public/city.json) includes the output of the Corretto runs.
+Use Node.js 22.14+ and npm. The checked-in [area data](public/) includes the output of the Corretto runs.
 
 ```sh
 npm ci
@@ -66,11 +92,12 @@ The checks reproduce all three height scenarios, compare 40,000 test rays with a
 
 ## Limits
 
-This prototype covers Connaught Place, New Delhi on **21 December 2026**, with departures from 08:00 to 17:00 IST. It uses clear skies and a constant pace of 1.25 m/s. It includes building shade and mapped covered arcades. It omits weather, tree shade, terrain, queues and unmapped obstructions. Only one of 485 buildings has a directly tagged height. The rest use floor counts or assumptions. Check access and crossings on the ground. The estimates have not been field validated.
+This prototype covers three small neighbourhoods, with departures from 08:00 to 17:00 IST. It uses clear skies and a constant pace of 1.25 m/s. It includes building shade and mapped covered arcades. It omits weather, tree shade, terrain, queues and unmapped obstructions. Only 13 of 2,280 buildings have directly tagged heights. The rest use floor counts or assumptions. Check access and crossings on the ground. The estimates have not been field validated.
 
 ## Credits
 
-* Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Both [adapted databases](data/README.md) are available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+* Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The [adapted databases](data/README.md) are available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+* Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dhoop rounds hourly values and combines them with walking times. The demo uses the [non-commercial API](https://open-meteo.com/en/terms).
 * Sun geometry follows [NOAA solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The engine runs on [Amazon Corretto](https://aws.amazon.com/corretto/).
 * The interface uses React, Lucide, DM Sans and Manrope. [Bundled licence notices](public/NOTICE.txt). Build tools include Vite and TypeScript. Optional map preparation uses Python, Shapely and NetworkX.
 * OpenAI ChatGPT and Codex assisted with ideation, design, code, testing, documentation and demo preparation. See the [Winter Hacks write-up](docs/SUBMISSION.md).

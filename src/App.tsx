@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
   ArrowDownUp, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp,
-  Footprints, Info, Link2, MapPin, Pause, Play, Sun, X,
+  Footprints, Info, Link2, LoaderCircle, MapPin, Pause, Play, Sun, X,
 } from 'lucide-react'
 import type { City, Comparison, Walk } from './model'
 import { compare, explain, stressTest } from './route'
@@ -14,6 +14,9 @@ import symbol from '../sun.svg?url'
 import './styles.css'
 import './map.css'
 import './replay.css'
+import { demoDate, displayDate } from './area'
+import type { PlannerContext } from './area'
+import { AreaPicker, SkyButton, WeatherDialog } from './Sky'
 
 type Mode = 'walk' | 'benches'
 type Choice = keyof Comparison
@@ -125,7 +128,7 @@ function BenchData({ city, step, bench, choose, jump }: BenchProps & {
   const count = lit.filter(Boolean).length
   const nextSun = lit.findIndex((_, i) => lit[(bench + i + 1) % lit.length])
   return <section className="bench-panel" aria-label="Explore benches">
-    <div className="bench-nav">
+    {benches.length > 1 && <div className="bench-nav">
       <button onClick={() => choose((bench + benches.length - 1) % benches.length)} aria-label="Previous bench"><ChevronLeft /></button>
       <label>
         <select aria-label="Choose a bench" value={bench} onChange={e => choose(Number(e.target.value))}>
@@ -134,33 +137,37 @@ function BenchData({ city, step, bench, choose, jump }: BenchProps & {
         <ChevronDown size={16} aria-hidden="true" />
       </label>
       <button onClick={() => choose((bench + 1) % benches.length)} aria-label="Next bench"><ChevronRight /></button>
-    </div>
+    </div>}
     <BenchReading city={city} step={step} bench={bench} />
     <div className="bench-graph">
       <div><b>Bench {bench + 1}</b><span className="lit-dot">Sun</span><span className="dark-dot">Shade</span></div>
       <BenchStrip city={city} step={step} bench={bench} jump={jump} />
       <div className="hours"><span>08:00</span><span>11:00</span><span>14:00</span><span>17:00</span></div>
     </div>
+    {benches.length === 1 ? <p>This neighbourhood has one mapped bench. Move the clock to check when it catches the sun.</p> : <>
     <p><b>{count} of {benches.length} benches</b> are in direct sun at {time(minute)}. Pick a dot on the map or browse by number.</p>
     <button className="action" disabled={!count || (count === 1 && !!lit[bench])}
       onClick={() => choose((bench + nextSun + 1) % benches.length)}>
       Next sunny bench <ArrowRight size={18} />
     </button>
+    </>}
   </section>
 }
 
-function Clock({ city, step, playing, toggle, jump }: {
-  city: City, step: number, playing: boolean, toggle: () => void, jump: (step: number) => void
+function Clock({ city, step, playing, toggle, jump, open }: {
+  city: City, step: number, playing: boolean, toggle: () => void, jump: (step: number) => void, open: () => void
 }) {
   const value = time(city.times[step].minute)
   const fraction = step / (city.times.length - 1)
-  return <section className="clock surface" aria-label="Winter sun simulation">
+  return <section className="clock surface" aria-label="Sunlight simulation">
     <button className="play" onClick={toggle} title={playing ? 'Pause' : 'Play the day'} aria-label={playing ? 'Pause' : 'Play the day'}>
       {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
     </button>
     <div className="clock-time">
       <div>{value} <span>IST</span></div>
-      <time dateTime={city.date}>21 Dec 2026</time>
+      <button className="date-button" aria-haspopup="dialog" title="Change map date" onClick={open}>
+        <time dateTime={city.date}>{displayDate(city.date)}</time><ChevronDown />
+      </button>
     </div>
     <div className="sky" style={{ '--fraction': fraction } as CSSProperties}>
       <div className="sun-track">
@@ -180,6 +187,9 @@ function Model({ city, step, routes, close }: {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
   const { lower, higher } = stressTest(city, routes, step)
+  const measured = city.buildings.filter(b => !b.estimated).length
+  const levels = city.buildings.filter(b => b.estimated && b.levels != null).length
+  const assumed = city.buildings.length - levels - measured
   const difference = (seconds: number) => (seconds > 0 ? '+' : seconds < 0 ? '−' : '') + duration(Math.abs(seconds))
   return <dialog ref={ref} aria-labelledby="model-title" onClose={close} onClick={e => {
     if (e.target === ref.current) ref.current.close()
@@ -192,17 +202,18 @@ function Model({ city, step, routes, close }: {
       <p>The planner uses shadows at departure for the whole walk. At 1.25 m/s, Sunniest spends the least time in building shade within your detour limit. Ties go to the shorter path. The detour is a maximum, so the walk can use less.</p>
       <p>Replay follows the same paths as shadows move. Each sample up to 1.25 m apart uses the nearest minute as you pass it. Replay totals can differ from the planner. Each later departure gets its own route and replay total.</p>
       <h3>How much do estimates matter?</h3>
-      <p>One building has a mapped height. We estimate heights for 116 from mapped floor counts and assume floor counts for 368 others. Here’s the difference in sunlight between your two paths at {time(city.times[step].minute)} if we change the estimated heights.</p>
+      <p>Of {city.buildings.length} buildings, {measured} {measured === 1 ? 'has a mapped height' : 'have mapped heights'}. We estimate heights for {levels} from mapped floor counts and assume floor counts for {assumed} others. Here’s the difference in sunlight between your paths at {time(city.times[step].minute)} when we change estimated heights.</p>
       <div className="scenarios">
         <span>20% shorter<b>{difference(lower)}</b></span>
         <span>Default<b>{difference(routes.sunny.sunnySeconds - routes.shortest.sunnySeconds)}</b></span>
         <span>20% taller<b>{difference(higher)}</b></span>
       </div>
-      <h3>Winter light</h3>
-      <p>Using Amazon Corretto 21, we traced sunlight every minute from 08:00 to 17:20 IST on 21 December 2026. Departures and benches are shown every five minutes. We count 255 covered segments as shaded all day.</p>
-      <p>The model assumes clear skies. It leaves out tree shade, awnings, haze and changes in elevation. Tree symbols are illustrative.</p>
+      <h3>Daylight on {displayDate(city.date)}</h3>
+      <p>{city.date === demoDate ? 'The winter demo uses our Java engine on Amazon Corretto 21.' :
+        'Your browser recalculates shadows for this date using the geometry of our Java engine.'} We trace sunlight every minute from {time(city.replay.start)} to {time(city.replay.start + city.replay.sun.length - 1)} IST. Departures and benches use five-minute steps. {city.covered.length > 0 && 'Covered segments stay shaded all day (' + city.covered.length + ' on this map).'}</p>
+      <p>The map assumes clear skies. Open-Meteo provides area weather and hourly forecasts separately. Clouds, tree shade, awnings, haze and elevation changes can affect actual sunlight. Tree symbols are illustrative.</p>
       <h3>Map coverage</h3>
-      <p>Only mapped paths and benches are included. Bench numbers are local to Dhoop. Paths, crossings and access can differ on the ground. Check conditions before you walk.</p>
+      <p>This area includes {city.places.length} landmarks, {city.edges.length} walking links and {city.benches.length} mapped {city.benches.length === 1 ? 'bench' : 'benches'}. Bench numbers are local to Dhoop. Paths, crossings and access can differ on the ground. Check conditions before you walk.</p>
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Map data © OpenStreetMap contributors · ODbL</a>
     </article>
   </dialog>
@@ -231,7 +242,7 @@ function Share({ hash, pause, replay = false }: { hash: string, pause?: () => vo
   const embedded = useMemo(() => !!document.getElementById('city-data')?.textContent?.trim(), [])
   const url = (embedded || window.location.protocol === 'file:'
     ? 'https://parth171106.github.io/Dhoop/'
-    : window.location.origin + window.location.pathname) + hash
+    : window.location.origin + window.location.pathname) + window.location.search + hash
   useEffect(() => { setCopied(false); setShowLink(false) }, [hash])
   useEffect(() => {
     if (!copied) return
@@ -259,17 +270,19 @@ function Share({ hash, pause, replay = false }: { hash: string, pause?: () => vo
   </div>
 }
 
-export function App({ city }: { city: City }) {
+export function App({ city, context }: { city: City, context: PlannerContext }) {
   const initial = useMemo(() => readLink(city), [city])
   const [step, setStep] = useState(initial?.step ?? city.defaults.step)
   const [playing, setPlaying] = useState(false)
   const [[from, to], setPair] = useState([initial?.from ?? city.defaults.from, initial?.to ?? city.defaults.to])
   const [budget, setBudget] = useState(initial?.budget ?? 2)
   const [active, setActive] = useState<Choice>(initial?.active ?? 'sunny')
-  const [mode, setMode] = useState<Mode>('walk')
-  const [bench, setBench] = useState(0)
+  const initialBench = context.initialBench != null && city.benches[context.initialBench] ? context.initialBench : undefined
+  const [mode, setMode] = useState<Mode>(initialBench == null ? 'walk' : 'benches')
+  const [bench, setBench] = useState(initialBench ?? 0)
   const [expanded, setExpanded] = useState(false)
   const [info, setInfo] = useState(false)
+  const [weather, setWeather] = useState(false)
   const [replay, setReplay] = useState(!!initial?.replay)
   const [autoPlay, setAutoPlay] = useState(false)
   const routes = useMemo(() => compare(city, from, to, step, budget), [city, from, to, step, budget])
@@ -280,6 +293,15 @@ export function App({ city }: { city: City }) {
   function showMath() {
     setPlaying(false)
     setInfo(true)
+  }
+  function showWeather() {
+    setPlaying(false)
+    setWeather(true)
+  }
+  function plan(date: string, minute: number) {
+    setWeather(false)
+    const next = (minute - city.times[0].minute) / 5
+    context.plan(date, walkHash({ from, to, step: next, budget, active }), benches ? bench : undefined)
   }
   const replayButton = <button className="start-replay" onClick={() => {
     setPlaying(false)
@@ -301,6 +323,7 @@ export function App({ city }: { city: City }) {
       setPlaying(false)
       setAutoPlay(false)
       setInfo(false)
+      setWeather(false)
       setExpanded(false)
       setMode('walk')
       setPair([link.from, link.to])
@@ -344,12 +367,13 @@ export function App({ city }: { city: City }) {
   return <main className={'shell' + (expanded ? ' expanded' : '') + (replay ? ' replaying' : benches ? '' : ' walking')}>
     <header className="masthead surface">
       <Brand />
-      <div className="location"><b>Connaught Place</b><span>New Delhi</span></div>
+      <AreaPicker context={context} pause={() => setPlaying(false)} />
+      <SkyButton context={context} open={showWeather} />
       <button className="info" title="How Dhoop works" aria-label="How Dhoop works"
         onClick={() => { setPlaying(false); setInfo(true) }}><CircleHelp size={22} /></button>
     </header>
     {replay ? <Replay key={hash} city={city} routes={routes} step={step} single={single} autoPlay={autoPlay}
-      from={from} to={to} budget={budget} info={info} close={() => setReplay(false)}
+      from={from} to={to} budget={budget} info={info || weather || context.pending} close={() => setReplay(false)}
       choose={t => { setAutoPlay(true); setStep(t) }}
       share={<Share replay hash={hash} />} />
       : <>
@@ -366,7 +390,9 @@ export function App({ city }: { city: City }) {
         <button className="mobile summary" onClick={() => setExpanded(true)} aria-expanded={expanded} aria-controls="planner-body">
           <BenchReading city={city} step={step} bench={bench} />
           <BenchStrip city={city} step={step} bench={bench} />
-          <span>{city.times[step].lit.filter(Boolean).length} of {city.benches.length} in sun <b>Explore benches <ChevronUp size={15} /></b></span>
+          <span>{city.benches.length === 1 ? 'One mapped bench' :
+            city.times[step].lit.filter(Boolean).length + ' of ' + city.benches.length + ' in sun'}
+            <b>{city.benches.length === 1 ? 'Show timeline' : 'Explore benches'} <ChevronUp size={15} /></b></span>
         </button> :
         <div className="mobile summary">
           <button className="summary-pair" onClick={() => setExpanded(true)} aria-expanded={expanded} aria-controls="planner-body">
@@ -403,7 +429,7 @@ export function App({ city }: { city: City }) {
         </>}
       </div>
     </aside>
-    <Clock city={city} step={step} jump={jump} playing={playing} toggle={() => setPlaying(p => !p)} />
+    <Clock city={city} step={step} jump={jump} playing={playing} toggle={() => setPlaying(p => !p)} open={showWeather} />
     <MapView city={city} step={step} routes={routes} from={from} to={to} active={active}
       onPlace={id => id !== from && change(from, id)}
       showBenches={benches} bench={bench} onBench={setBench} />
@@ -413,5 +439,10 @@ export function App({ city }: { city: City }) {
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
     </footer>
     {info && <Model city={city} step={step} routes={routes} close={() => setInfo(false)} />}
+    {weather && <WeatherDialog context={context} city={city} minute={city.times[step].minute}
+      from={from} to={to} budget={budget} active={active} plan={plan} close={() => setWeather(false)} />}
+    {context.pending && <div className="loading-map" role="status">
+      <span className="surface"><LoaderCircle size={20} className="turning" /> Preparing the map…</span>
+    </div>}
   </main>
 }

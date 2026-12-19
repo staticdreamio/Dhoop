@@ -1,0 +1,177 @@
+/* City selector and current weather share the masthead on small screens. */
+.masthead { gap: 10px }
+.masthead .brand { padding-right: 11px; border-right: 1px solid var(--line); line-height: 1.24 }
+.area-choice { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 4px; flex: 1; min-width: 0; border-radius: 9px; padding: 5px 2px; color: var(--ink) }
+.area-choice span { display: grid; gap: 2px; line-height: 1.25; min-width: 0 }
+.area-choice b, .area-choice small { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.area-choice b { letter-spacing: -.015em }
+.area-choice small { color: var(--muted); font-size: 12px }
+.area-choice > svg { flex-shrink: 0; color: var(--teal); stroke-width: 2.6 }
+.area-choice select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 }
+.area-choice:hover { background: #eff4ec }
+.area-choice:focus-within { outline: 2px solid var(--teal); outline-offset: 2px }
+.masthead .info { width: 32px }
+.sky-button {
+  position: absolute; right: calc(var(--panel) - 100vw + 2 * var(--gap) + 76px);
+  top: 3px; background: var(--paper); box-shadow: var(--chip); border-radius: 16px; color: var(--ink);
+  min-height: 57px; padding: 6px 12px; text-align: left; line-height: 1.3; gap: 10px;
+}
+.sky-button > svg:first-child { color: #b15a09; fill: #ffe9ad }
+.sky-button.after-dark > svg:first-child { color: #315565; fill: #dbebef }
+.sky-button > span { min-width: 85px }
+.sky-button b { display: flex; align-items: center; gap: 7px; font-family: var(--head); font-weight: 800; font-size: 17px; letter-spacing: -.03em }
+.sky-button small, .sky-button > span > span { color: var(--muted); font: 580 12px/1.3 'DM Sans', sans-serif; letter-spacing: 0 }
+.sky-button small { color: var(--teal); font-weight: 700 }
+.sky-button > svg:last-child { color: var(--teal) }
+.sky-button:hover { background: #f3f8ef; box-shadow: var(--lift) }
+.clock .date-button { display: flex; gap: 4px; font-size: inherit; color: var(--muted); align-items: center }
+.clock .date-button:hover time { color: var(--teal); text-decoration: underline }
+.clock .date-button svg { width: 13px; height: 13px }
+.clock .clock-time { flex-shrink: 0 }
+.map .tools .overview { transition-property: transform, box-shadow }
+.map .tools .overview[aria-pressed=true] { background: var(--teal); color: white }
+.map .tools .overview[aria-pressed=true] svg { stroke: white }
+.shell > .loading-map { position: absolute; z-index: 10; inset: 0; background: #152f3244; display: grid; place-items: center }
+.loading-map > span { display: flex; align-items: center; gap: 12px; padding: 14px 20px }
+.turning { animation: turn 1.4s linear infinite }
+@keyframes turn { to { transform: rotate(1turn) } }
+
+.weather-dialog { width: min(450px, 94vw); max-height: 94dvh; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.weather-dialog article { padding: 21px 24px; font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums }
+.weather-dialog h2 { font-size: 22px }
+.weather-dialog h3 { margin: 0 }
+.weather-dialog .weather-local { color: var(--muted); margin-top: 3px; font-size: 13px; font-weight: 560 }
+.weather-dialog .offline-note { margin: 13px 0 }
+.conditions { margin-top: 15px; color: #422c09; background: #ffe199; padding: 12px 16px; border-radius: 14px }
+.conditions.after-dark { background: #193e47; color: #fffef9 }
+.weather-now { display: flex; align-items: center; gap: 10px }
+.weather-now > svg { flex-shrink: 0; fill: #fff5d688 }
+.weather-now > b { font: 800 30px/1.2 var(--head); letter-spacing: -.04em; white-space: nowrap }
+.weather-now div { display: grid; margin-left: auto; text-align: right }
+.weather-now strong { font-size: 15px; letter-spacing: -.02em; line-height: 1.25 }
+.weather-now span { font-size: 12px; font-weight: 540 }
+.daylight { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #60401e36; margin-top: 10px; padding-top: 9px }
+.after-dark .daylight { border-color: #fffbf538 }
+.daylight span { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 620 }
+.daylight svg { color: #9d510b }
+.after-dark svg { color: #ffda86 }
+.weather-source { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--muted) }
+.weather-source a { margin-top: 0 }
+.weather-source button { min-height: 40px; gap: 6px; padding-inline: 4px; border-radius: 8px; color: var(--teal) }
+.weather-source button:hover { text-decoration: underline }
+.weather-dialog .sky-notice { font-size: 12px; background: #fff2cf; color: #68420b; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px }
+.plan-now, .best-hour { width: 100%; border-radius: 11px; min-height: 43px; padding: 7px 14px; font-size: 14px }
+.plan-now { background: var(--ink); color: var(--paper) }
+.plan-now span { margin-left: auto; font-size: 13px; color: #ffdd8a }
+.plan-now:hover { background: var(--teal) }
+.weather-dialog .date-note, .sky-forecast > p:last-child { font-size: 12px; line-height: 1.45; margin-top: 7px }
+.sky-forecast, .plan-days { padding-top: 15px; margin-top: 15px; border-top: 1px solid var(--line) }
+.hourly-title, .hourly-summary { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px }
+.hourly-title span, .hourly-summary span { font-size: 12px; color: var(--muted) }
+.hourly-bars { display: flex; gap: 3px; padding-block: 9px 0 }
+.hourly-bars button { flex: 1; max-width: 55px; min-width: 0; display: grid; justify-content: stretch; gap: 4px; font-size: 12px; border-radius: 8px; padding-block: 4px }
+.hourly-bars button > span { display: flex; align-items: flex-end; height: 44px; margin-inline: 15%; background: #e8eae5; border-radius: 5px; overflow: hidden }
+.hourly-bars button small { color: var(--muted); font-size: 11px; font-weight: 640 }
+.hourly-bars i { background: #ffbf43; width: 100%; border-radius: 4px }
+.hourly-bars .suggested { background: #e6f0e9; color: #08514b }
+.hourly-bars .suggested i { background: var(--teal) }
+.hourly-bars button:hover, .hourly-bars button:focus-visible { background: #ffebbb }
+.sky-forecast .hourly-summary { color: var(--ink); margin: 6px 0 1px }
+.hourly-route { color: var(--teal); font-size: 12px; margin-bottom: 9px }
+.hourly-route svg { vertical-align: text-bottom }
+.best-hour { color: #10544f; background: #e8f3ea; border: 1px solid #88ada4; min-height: 39px; font-size: 13px }
+.best-hour small { font-size: 11.5px; margin-left: auto }
+.best-hour:hover, .plan-days button:hover { background: #d8e8e0 }
+.plan-days > div { display: flex; gap: 7px; margin-top: 9px }
+.plan-days button { flex: 1; display: grid; gap: 2px; border-radius: 10px; padding: 7px 2px; border: 1px solid var(--line) }
+.plan-days small { font-size: 11.5px; font-weight: 560; color: var(--muted) }
+.plan-days [aria-pressed=true] { color: #10544f; background: #e8f3ea; border-color: #88ada4 }
+
+@media (min-width: 781px) {
+  .map .frame { top: calc(var(--gap) + 65px) }
+  .masthead .brand { font-size: clamp(25px, 2.18vw, 32px) }
+  .masthead .brand img { width: clamp(32px, 2.75vw, 40px) }
+}
+@media (min-width: 781px) and (max-width: 970px) {
+  .shell .masthead { gap: 7px }
+  .masthead .brand { padding-right: 9px }
+  .area-choice b { font-size: 12.5px }
+}
+@media (max-width: 780px) and (min-height: 484px), (max-width: 559px) {
+  .shell .masthead { gap: 7px; padding-inline: 12px 7px }
+  .masthead .brand { padding-right: 10px; gap: 5px; font-size: 22px }
+  .masthead .brand img { width: 29px }
+  .area-choice b { font-size: 12px }
+  .area-choice small { font-size: 11.5px }
+  .area-choice { flex: 1 1 auto; gap: 2px; justify-content: flex-start }
+  .sky-button { position: static; flex-shrink: 0; background: #fff2cd; color: #573700; box-shadow: none; border-radius: 10px; padding: 4px 7px; min-height: 38px; gap: 5px }
+  .sky-button.after-dark { background: #e5eff0; color: var(--ink) }
+  .sky-button > svg:first-child { width: 18px; height: 18px }
+  .sky-button b { display: grid; gap: 0; font-size: 13px; letter-spacing: -.02em }
+  .sky-button > span { min-width: 0 }
+  .sky-button small { color: inherit; font-size: 10.5px; font-weight: 620 }
+  .sky-button > span > span, .sky-button > svg:last-child { display: none }
+  .walking:not(.expanded) .tools { right: 5px }
+  .walking:not(.expanded) .tools button { width: 35px; height: 35px }
+}
+@media (max-width: 374px) {
+  .shell .masthead { gap: 4px; padding-left: 9px }
+  .masthead .brand { font-size: 20px; gap: 4px; padding-right: 6px }
+  .masthead .brand img { width: 23px }
+  .area-choice b { font-size: 11.5px }
+  .area-choice svg { width: 14px }
+  .sky-button { padding-inline: 6px }
+  .sky-button > svg:first-child { display: none }
+}
+@media (max-width: 345px) {
+  .masthead .brand img { display: none }
+  .masthead .info { width: 26px }
+  .masthead .info svg { width: 19px }
+}
+@media (max-width: 780px) and (max-height: 600px) {
+  .walking:not(.expanded) .tools { display: flex; align-items: flex-end; gap: 4px }
+  .walking:not(.expanded) .tools > .surface { display: flex }
+  .walking:not(.expanded) .tools > div button { border-top: 0 }
+  .walking:not(.expanded) .tools > div button + button { border-left: 1px solid var(--line) }
+}
+@media (min-width: 560px) and (max-width: 780px) and (max-height: 483px) {
+  .shell .masthead { gap: 3px }
+  .masthead .brand { font-size: 19px; padding-right: 5px }
+  .masthead .brand img { width: 22px }
+  .area-choice { gap: 2px }
+  .area-choice b { font-size: 11px }
+  .area-choice small { font-size: 10px }
+  .sky-button { padding: 4px 8px; min-height: 42px; top: 1px; right: calc(var(--panel) - 100vw + 2 * var(--gap) + 54px) }
+  .sky-button b { font-size: 14px }
+  .sky-button > span > span { font-size: 10px }
+  .shell .map .frame { top: 53px }
+  .clock .date-button svg { display: none }
+}
+@media (max-width: 480px), (max-height: 740px) {
+  .weather-dialog article { padding: 17px }
+  .weather-dialog h2 { font-size: 20px }
+  .weather-dialog h3 { font-size: 15px }
+  .conditions { margin-top: 10px; padding: 10px 12px }
+  .weather-now { gap: 6px }
+  .weather-now > b { font-size: 24px }
+  .weather-now > svg { width: 26px; height: 26px }
+  .weather-now strong { font-size: 13px }
+  .weather-now span, .daylight span, .weather-source, .hourly-title span, .hourly-summary span { font-size: 11.5px }
+  .daylight { margin-top: 7px; padding-top: 7px }
+  .hourly-bars { gap: 2px }
+  .hourly-bars button > span { height: 34px }
+  .plan-days > div { gap: 5px }
+  .plan-days button { font-size: 12px }
+  .plan-days small { font-size: 10.5px }
+  .sky-forecast, .plan-days { margin-top: 12px; padding-top: 12px }
+  .plan-now, .best-hour { min-height: 38px; font-size: 13px; padding-inline: 10px }
+}
+@media (max-width: 355px) {
+  .hourly-bars button { font-size: 11px }
+  .hourly-route { font-size: 11px }
+  .weather-now > svg { display: none }
+  .daylight span { font-size: 10.5px }
+  .plan-now, .best-hour { font-size: 12px; padding-inline: 8px }
+  .weather-source button { font-size: 11px }
+  .best-hour small { display: none }
+}

@@ -9,3 +9,10 @@ Build a complete winter lunchtime walk in Connaught Place, Delhi. The question t
 5. Publish the checked work to a separate public parth171106/Dhoop repository and a free GitHub Pages site. Confirm access signed out. Leave the final contest entry and video upload to the entrant.
 
 If imagery or external services fail, the bundled geometry and precomputed results must still work. Avoid depending on a live provider, API keys, paid services or graphics acceleration.
+
+## Additional maps and current conditions
+
+1. Check pedestrian connectivity on small OpenStreetMap extracts and retain separate networks for Church Street and Fort. Generate the winter examples with Corretto and check every route fits its replay window.
+2. Run a second implementation of the ray tests in a browser worker for the chosen calendar day. Compare all three example outputs against Java.
+3. Fetch only area-level weather from Open-Meteo. Rank whole-hour departures by forecast beam strength and the simulated time out of building shade. Keep planning available when the provider is offline.
+4. Verify desktop, phone and offline behaviour, update examples and publish the checked build.

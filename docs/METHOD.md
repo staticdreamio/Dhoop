@@ -18,13 +18,24 @@ We round walking and sunlight times to the nearest second and use the difference
 
 If you are **already taking the one-minute option**, moving to the two-minute option adds 1m 18s of walking and saves another 25s of shade. The additional sunlight between those two rows is 1m 43s. The 4m 42s gain always refers to the original shortest walk.
 
+## Weather and dates
+
+The **Winter demo** loads Corretto’s saved 21 December 2026 visibility data for the selected map. Other dates run the same ray tests in [a browser worker](../src/sun.ts). The Java and browser paths are compared at every saved minute, every walking sample, all bench checks and both height variations across all three maps. No solar angle is reused from a different day.
+
+The online edition requests [Open-Meteo forecast data](https://open-meteo.com/en/docs) for the map centre. This is model output for a grid cell near that point. The city is determined by the switcher. Dhoop never asks for device coordinates. Weather can update independently from the walk.
+
+* Current temperature, cloud cover and precipitation come with the model timestamp in Indian Standard Time. The app checks every 15 minutes while visible and when the tab becomes active again. Cached reports stay in tab memory only. A failed refresh or a reading over 45 minutes old is flagged and no longer drives suggestions. Manual refresh is available. The offline HTML skips the network entirely.
+* The chart uses the remaining full hours between 08:00 and 17:00, or tomorrow’s window if none remain. Forecast dates follow IST, even on a device abroad. For a 10:00 departure the chart pairs cloud cover at 10:00 with the mean direct normal irradiance and precipitation probability for 10:00–11:00, which the API timestamps at 11:00. No missing readings are converted to zeros.
+* At each candidate start time Dhoop recomputes the chosen route under the current detour budget, then replays it through the changing shadows. Every supported walk fits within one hour. Ranking uses **mean direct normal irradiance (W/m²) × replay seconds in the open ÷ 3,600**. This gives a comparison in Wh/m² on a plane perpendicular to the sunlight, assuming constant beam strength for the hour. It does not estimate energy received by a person. Ties prefer lower precipitation probability, less cloud, then an earlier start. No positive score means no top pick. If calculating the route fails, the chart labels its forecast-only ranking.
+* The sunlight durations in the planner and replay remain geometric clear-sky values. The chart in **Replay** still compares the next hour of walking in five-minute steps based on unshaded time alone. The weather chart compares whole-hour start times using a forecast.
+
 ## The sky
 
-[SunEngine.java](../tools/SunEngine.java) uses the [NOAA fractional-year equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) with Indian Standard Time and the centre of Connaught Place. It computes equation of time, declination and hour angle, then an east, south, up vector every five minutes from 08:00 through 17:00 on 21 December 2026. At solar noon the model puts the sun roughly 38° above the southern horizon.
+[SunEngine.java](../tools/SunEngine.java) uses the [NOAA fractional-year equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) with Indian Standard Time and the centre of the selected area. It computes equation of time, declination and hour angle, then an east, south, up vector every five minutes from 08:00 through 17:00 on 21 December 2026. At solar noon the model puts the sun roughly 38° above the southern horizon.
 
 A pedestrian link is divided into equal intervals no longer than 1.25 m. For each midpoint, a ray points toward the sun. To find a block that can intercept that ray, the engine indexes the bounds of each swept footprint in a 20 m grid. It tests walls only up to the height of the roof. Even-odd polygon filling keeps courtyards open. For example, a 10 m wall under a 45° sun casts a 10 m shadow on flat ground.
 
-Amazon Corretto 21 executes the Java engine. Independent clock snapshots run in parallel and are serialized in time order. Each baseline run covers 895 links and 78 benches at 109 times. The browser projects the same buildings along the same sun vectors. The route solver reads the calculated link costs directly. No tile service, location permission or cloud account is needed.
+Amazon Corretto 21 executes the Java engine. Independent clock snapshots run in parallel and are serialized in time order. In Connaught Place the baseline run covers 895 links and 78 benches at 109 times. Bengaluru adds 521 links and 9 benches. Mumbai adds 65 links and 1 bench. The browser projects the same buildings along the same sun vectors. The route solver reads the calculated link costs directly. No tile service, location permission or cloud account is needed.
 
 ## The route
 
@@ -38,7 +49,7 @@ The route search uses the shadows at departure. The replay checks the selected p
 
 ## As the walkers move
 
-The [replay](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny-replay) keeps both paths fixed. For each of 8,342 sampling points, the Java engine computes sunlight visibility every minute from 08:00 through 17:20. The last 20 minutes cover journeys starting at 17:00. The longest tested walk takes 16m 59s. Storing only transitions reduces 4,679,862 visibility states to 12,681 changes. Each sample starts shaded, and a change at minute zero means it starts in sunlight.
+The [replay](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny-replay) keeps both paths fixed. For each of Delhi’s 8,342 sampling points, the Java engine computes sunlight visibility every minute from 08:00 through 17:20. The last 20 minutes cover journeys starting at 17:00. The longest tested Delhi walk takes 16m 59s. Bengaluru has a 25-minute extension for walks up to 22m 04s. Mumbai uses 20 extra minutes for walks up to 11m 33s. Storing only transitions reduces 4,679,862 visibility states to 12,681 changes. Each sample starts shaded, and a change at minute zero means it starts in sunlight.
 
 [journey.ts](../src/journey.ts) divides the distance already walked plus half the next sample interval by 1.25 m/s. It takes the visibility at the nearest minute to that passing time and adds the interval's duration to the appropriate total. A reverse walk visits samples in reverse order, so it may get a different amount of sun. Walkers stop accumulating sunlight at their own arrivals.
 
@@ -50,6 +61,6 @@ For each possible departure in the next hour, the app repeats the original searc
 
 The model repeats the full calculation with all estimated heights multiplied by 0.8, then 1.2. It measures the **same two paths** in each scenario. For the default noon example, the displayed additional sunlight is 291 seconds with shorter buildings, 282 seconds at baseline, and 278 seconds with taller buildings. This is a sensitivity check. It cannot establish confidence bounds or validate unmapped obstacles.
 
-The Java suite checks solar direction, a 45° wall, an open courtyard, covered walkways and 40,000 rays against an independent rectangle intersection calculation. The route suite compares 600 small constrained searches against enumeration of all simple paths. On the actual graph it checks 105 pairs × 109 snapshots × five budgets for connectivity, distance, shade and cycles.
+The Java suite checks solar direction, a 45° wall, an open courtyard, covered walkways and 40,000 rays against an independent rectangle intersection calculation. The route suite compares 600 small constrained searches against enumeration of all simple paths. Across the three maps it checks 386 unordered pairs × 109 snapshots × five budgets for a total of 210,370 planner comparisons. Both travel directions give 420,740 tested journeys.
 
-At a two-minute cap, 6,279 of the 11,445 pair/time combinations gained at least one displayed second of sunlight, including 4,299 that gained a minute or more. This weights every pair and time equally. It is a simulation result, with no measured pedestrian demand or field validation.
+In Delhi at a two-minute cap, 6,279 of the 11,445 pair/time combinations gained at least one displayed second of sunlight, including 4,299 that gained a minute or more. This weights every pair and time equally. It is a simulation result, with no measured pedestrian demand or field validation.

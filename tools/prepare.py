@@ -5,6 +5,7 @@ import os
 import subprocess
 from copy import deepcopy
 from pathlib import Path
+from areas import AREAS
 
 ROOT = Path(__file__).resolve().parents[1]
 CLASSES = ROOT / ".work/classes"
@@ -53,9 +54,8 @@ def simulate(city, *args):
     return json.loads(raw.stdout)
 
 
-if __name__ == "__main__":
-    city = json.loads((ROOT / "data/map.json").read_text(encoding="utf8"))
-    compile_engine()
+def generate(area):
+    city = json.loads((ROOT / "data" / (area["source"] + ".json")).read_bytes())
     baseline = simulate(city)
     # Keep sparse link differences only. These two runs test the exact
     # paths selected under the baseline assumptions, without rerouting.
@@ -68,9 +68,16 @@ if __name__ == "__main__":
             base[name] = {i: shade for i, shade in enumerate(other["shade"])
                           if shade != base["shade"][i]}
     city["times"] = baseline
-    city["replay"] = simulate(city, "--replay")
-    city["defaults"] = {"from": 9, "to": 8, "step": 48}
-    target = ROOT / "public/city.json"
+    city["replay"] = simulate(city, "--replay", str(area.get("tail", 20)))
+    start, end = area["pair"]
+    city["defaults"] = {"from": start, "to": end, "step": area.get("step", 48)}
+    target = ROOT / "public" / (area["asset"] + ".json")
     target.parent.mkdir(exist_ok=True)
     target.write_bytes((json.dumps(city, separators=(",", ":")) + "\n").encode("utf8"))
-    print("city.json SHA-256", hashlib.sha256(target.read_bytes()).hexdigest())
+    print(target.name, "SHA-256", hashlib.sha256(target.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    compile_engine()
+    for area in AREAS.values():
+        generate(area)

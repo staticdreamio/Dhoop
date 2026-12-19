@@ -1,4 +1,4 @@
-"""Regenerate data/map.json from the OSM API bbox in data/README.md.
+"""Regenerate a neighbourhood extract from the OSM API bounds in data/README.md.
 
 Regeneration is optional. The reviewed, anonymous data extract is bundled.
 """
@@ -11,9 +11,9 @@ from pathlib import Path
 import networkx as nx
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import polygonize
+from areas import AREAS
 
 ROOT = Path(__file__).resolve().parents[1]
-LAT, LON = 28.63281, 77.219708  # centre of Rajiv Chowk Central Park
 EXTENT = box(-690, -680, 690, 680)
 WALK = {"footway", "path", "pedestrian", "steps"}
 WIDTH = {
@@ -49,10 +49,11 @@ def refs(way):
     return [n.get("ref") for n in way.findall("nd")]
 
 
-def xy(node):
+def xy(node, area):
     # Local tangent plane, short distances only.
-    return [round((float(node.get("lon")) - LON) * 97800, 2),
-            round((LAT - float(node.get("lat"))) * 110800, 2)]
+    lat, lon = area["center"]
+    return [round((float(node.get("lon")) - lon) * area["east"], 2),
+            round((lat - float(node.get("lat"))) * 110800, 2)]
 
 
 def pieces(shape, kind):
@@ -81,9 +82,10 @@ def positive(s):
         return None
 
 
-def extract(filename):
+def extract(filename, name_id="delhi"):
+    area = AREAS[name_id]
     osm = ET.parse(filename)
-    nodes = {n.get("id"): xy(n) for n in osm.findall("node")}
+    nodes = {n.get("id"): xy(n, area) for n in osm.findall("node")}
     ways = {w.get("id"): w for w in osm.findall("way")}
     graph = nx.Graph()
     buildings, parks, roads, trees, benches = [], [], [], [], []
@@ -166,12 +168,14 @@ def extract(filename):
     component = max(nx.connected_components(graph), key=len)
     graph = graph.subgraph(component).copy()
     places = []
-    for name, x, y in ANCHORS:
+    for name, x, y in area.get("anchors", ANCHORS):
         key = min(graph, key=lambda n: math.dist(nodes[n], (x, y)))
         distance = math.dist(nodes[key], (x, y))
         print(f"{name:24} {distance:4.1f} m from anchor, vertex {nodes[key]}")
-        if distance <= 35:
+        if distance <= 35 and key not in {v for _, v in places}:
             places.append((name, key))
+        elif name_id != "delhi":
+            print("Skipped distant or duplicate landmark", name)
     # Remove branches that cannot appear in a simple path between landmarks.
     stops = {key for _, key in places}
     leaves = [key for key in graph if graph.degree(key) == 1 and key not in stops]
@@ -188,15 +192,16 @@ def extract(filename):
         if values["covered"]:
             covered.append(len(edges))
         edges.append([index[a], index[b], values["length"]])
-    return dict(center=[LAT, LON], date="2026-12-21", buildings=buildings, roads=roads,
+    return dict(center=list(area["center"]), date="2026-12-21", buildings=buildings, roads=roads,
                 parks=parks, trees=trees, benches=benches, covered=covered,
                 nodes=[nodes[key] for key in index], edges=edges,
                 places=[dict(name=name, node=index[key]) for name, key in places],
-                labels=[dict(name=name, point=[x, y]) for name, x, y in LABELS])
+                labels=[dict(name=name, point=[x, y]) for name, x, y in area.get("labels", LABELS)])
 
 
 if __name__ == "__main__":
-    city = extract(sys.argv[1])
+    name_id = sys.argv[2] if len(sys.argv) > 2 else "delhi"
+    city = extract(sys.argv[1], name_id)
     print({k: len(v) for k, v in city.items() if isinstance(v, list)})
-    out = ROOT / "data/map.json"
+    out = ROOT / "data" / (AREAS[name_id]["source"] + ".json")
     out.write_bytes((json.dumps(city, separators=(",", ":")) + "\n").encode("utf8"))
