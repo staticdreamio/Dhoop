@@ -49,7 +49,7 @@ The route search uses the shadows at departure. The replay checks the selected p
 
 ## As the walkers move
 
-The [replay](https://parth171106.github.io/Dhoop/#walk=9-8-48-2-sunny-replay) keeps both paths fixed. For each of Delhi’s 8,342 sampling points, the Java engine computes sunlight visibility every minute from 08:00 through 17:20. The last 20 minutes cover journeys starting at 17:00. The longest tested Delhi walk takes 16m 59s. Bengaluru has a 25-minute extension for walks up to 22m 04s. Mumbai uses 20 extra minutes for walks up to 11m 33s. Storing only transitions reduces 4,679,862 visibility states to 12,681 changes. Each sample starts shaded, and a change at minute zero means it starts in sunlight.
+The [replay](https://staticdreamio.github.io/Dhoop/#walk=9-8-48-2-sunny-replay) keeps both paths fixed. For each of Delhi’s 8,342 sampling points, the Java engine computes sunlight visibility every minute from 08:00 through 17:20. The last 20 minutes cover journeys starting at 17:00. The longest tested Delhi walk takes 16m 59s. Bengaluru has a 25-minute extension for walks up to 22m 04s. Mumbai uses 20 extra minutes for walks up to 11m 33s. Storing only transitions reduces 4,679,862 visibility states to 12,681 changes. Each sample starts shaded, and a change at minute zero means it starts in sunlight.
 
 [journey.ts](../src/journey.ts) divides the distance already walked plus half the next sample interval by 1.25 m/s. It takes the visibility at the nearest minute to that passing time and adds the interval's duration to the appropriate total. A reverse walk visits samples in reverse order, so it may get a different amount of sun. Walkers stop accumulating sunlight at their own arrivals.
 
