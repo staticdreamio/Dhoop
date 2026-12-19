@@ -1,0 +1,16 @@
+.work/
+node_modules/
+dist/
+site/
+build/
+.env*
+*.key
+*.pem
+*.zip
+*.mp4
+*.log
+__pycache__/
+*.class
+*.osm
+*.local
+.DS_Store
